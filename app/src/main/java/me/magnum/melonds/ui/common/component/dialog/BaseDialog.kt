@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Card
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.magnum.melonds.foldds.LocalContentTurn
+import me.magnum.melonds.foldds.turned
 import me.magnum.melonds.ui.common.DetachedDialog
 import me.magnum.melonds.ui.common.melonTextButtonColors
 
@@ -36,7 +39,9 @@ fun BaseDialog(
         onDismissRequest = onDismiss,
         //properties = DialogProperties(decorFitsSystemWindows = false),
     ) {
-        Card(Modifier.fillMaxWidth().safeDrawingPadding()) {
+        val contentTurn = LocalContentTurn.current
+        val widthLimit = if (contentTurn == 0) Modifier else Modifier.widthIn(max = 520.dp)
+        Card(Modifier.turned(contentTurn).then(widthLimit).fillMaxWidth().safeDrawingPadding()) {
             Column(Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier

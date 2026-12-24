@@ -1,0 +1,222 @@
+diff --git a/src/GPU3D_Soft.cpp b/src/GPU3D_Soft.cpp
+index 9f6e2d7..1267dea 100644
+--- a/src/GPU3D_Soft.cpp
++++ b/src/GPU3D_Soft.cpp
+@@ -42,9 +42,22 @@ void SoftRenderer::StopRenderThread()
+         Platform::Thread_Wait(RenderThread);
+         Platform::Thread_Free(RenderThread);
+         RenderThread = nullptr;
++
++        // If a frame was requested but not started yet, it never will be
++        Platform::Semaphore_Reset(Sema_RenderStart);
++        FramesDone = FramesStarted;
++        LinesDone = 192;
+     }
+ }
+ 
++void SoftRenderer::WaitForRenderThread()
++{
++    // The semaphore only wakes this thread up. It may have been posted for frames that nobody waited for, so
++    // whether the render thread is actually done must always be checked.
++    while (FramesDone.load() != FramesStarted)
++        Platform::Semaphore_Wait(Sema_RenderDone);
++}
++
+ void SoftRenderer::SetupRenderThread(GPU& gpu)
+ {
+     if (Threaded)
+@@ -57,29 +70,12 @@ void SoftRenderer::SetupRenderThread(GPU& gpu)
+             });
+         }
+ 
+-        // "Be on standby, but don't start rendering until I tell you to!"
+-        Platform::Semaphore_Reset(Sema_RenderStart);
+-
+         // "Oh, sorry, were you already in the middle of a frame from the last iteration?"
+-        if (RenderThreadRendering)
+-            // "Tell me when you're done, I'll wait here."
+-            Platform::Semaphore_Wait(Sema_RenderDone);
+-
+-        // "All good? Okay, let me give you your training."
+-        // "(Maybe you're still the same thread, but I have to tell you this stuff anyway.)"
+-
+-        // "This is the signal you'll send when you're done with a frame."
+-        // "I'll listen for it when I need to show something to the frontend."
+-        Platform::Semaphore_Reset(Sema_RenderDone);
++        // "Tell me when you're done, I'll wait here."
++        WaitForRenderThread();
+ 
+-        // "This is the signal I'll send when I want you to start rendering."
+-        // "Don't do anything until you get the message."
+-        Platform::Semaphore_Reset(Sema_RenderStart);
+-
+-        // "This is the signal you'll send every time you finish drawing a line."
+-        // "I might need some of your scanlines before you finish the whole buffer,"
+-        // "so let me know as soon as you're done with each one."
+-        Platform::Semaphore_Reset(Sema_ScanlineCount);
++        // The frame must be drawn again, even if the game doesn't change anything
++        FrameIdentical = false;
+     }
+     else
+     {
+@@ -91,6 +87,16 @@ void SoftRenderer::EnableRenderThread()
+ {
+     if (Threaded && Sema_RenderStart)
+     {
++        // A frame may be requested more than once before it's shown. For example, when the console wakes up from sleep
++        // during VBlank, the frame is restarted right away and then rendered again at the usual time.
++        WaitForRenderThread();
++
++        // The render thread is idle, so nobody else is using these
++        Platform::Semaphore_Reset(Sema_RenderDone);
++        Platform::Semaphore_Reset(Sema_ScanlineCount);
++        LinesDone = 0;
++        FramesStarted++;
++
+         Platform::Semaphore_Post(Sema_RenderStart);
+     }
+ }
+@@ -103,7 +109,6 @@ SoftRenderer::SoftRenderer() noexcept
+     Sema_ScanlineCount = Platform::Semaphore_Create();
+ 
+     RenderThreadRunning = false;
+-    RenderThreadRendering = false;
+     RenderThread = nullptr;
+ }
+ 
+@@ -118,6 +123,8 @@ SoftRenderer::~SoftRenderer()
+ 
+ void SoftRenderer::Reset(GPU& gpu)
+ {
++    WaitForRenderThread();
++
+     memset(ColorBuffer, 0, BufferSize * 2 * 4);
+     memset(DepthBuffer, 0, BufferSize * 2 * 4);
+     memset(AttrBuffer, 0, BufferSize * 2 * 4);
+@@ -1724,24 +1731,32 @@ void SoftRenderer::RenderPolygons(const GPU& gpu, bool threaded, Polygon** polyg
+ 
+         if (threaded)
+             // Notify the main thread that we're done with a scanline.
+-            Platform::Semaphore_Post(Sema_ScanlineCount);
++            FinishScanlines(y);
+     }
+ 
+     ScanlineFinalPass(gpu.GPU3D, 191);
+ 
+     if (threaded)
+         // If this renderer is threaded, notify the main thread that we're done with the frame.
+-        Platform::Semaphore_Post(Sema_ScanlineCount);
++        FinishScanlines(192);
++}
++
++void SoftRenderer::FinishScanlines(int count)
++{
++    LinesDone = count;
++    Platform::Semaphore_Post(Sema_ScanlineCount);
+ }
+ 
+ void SoftRenderer::VCount144(GPU& gpu)
+ {
+-    if (RenderThreadRunning.load(std::memory_order_relaxed) && !gpu.GPU3D.AbortFrame)
+-        Platform::Semaphore_Wait(Sema_RenderDone);
++    WaitForRenderThread();
+ }
+ 
+ void SoftRenderer::RenderFrame(GPU& gpu)
+ {
++    // The render thread uses the textures that are about to be updated
++    WaitForRenderThread();
++
+     auto textureDirty = gpu.VRAMDirty_Texture.DeriveState(gpu.VRAMMap_Texture, gpu);
+     auto texPalDirty = gpu.VRAMDirty_TexPal.DeriveState(gpu.VRAMMap_TexPal, gpu);
+ 
+@@ -1753,7 +1768,7 @@ void SoftRenderer::RenderFrame(GPU& gpu)
+     if (RenderThreadRunning.load(std::memory_order_relaxed))
+     {
+         // "Render thread, you're up! Get moving."
+-        Platform::Semaphore_Post(Sema_RenderStart);
++        EnableRenderThread();
+     }
+     else if (!FrameIdentical)
+     {
+@@ -1776,16 +1791,10 @@ void SoftRenderer::RenderThreadFunc(GPU& gpu)
+         Platform::Semaphore_Wait(Sema_RenderStart);
+         if (!RenderThreadRunning) return;
+ 
+-        // Protect the GPU state from the main thread.
+-        // Some melonDS frontends (though not ours)
+-        // will repeatedly save or load states;
+-        // if they do so while the render thread is busy here,
+-        // the ensuing race conditions may cause a crash
+-        // (since some of the GPU state includes pointers).
+-        RenderThreadRendering = true;
++        // The main thread doesn't change the GPU state until this frame is done
+         if (FrameIdentical)
+         { // If no rendering is needed, just say we're done.
+-            Platform::Semaphore_Post(Sema_ScanlineCount, 192);
++            FinishScanlines(192);
+         }
+         else
+         {
+@@ -1795,9 +1804,8 @@ void SoftRenderer::RenderThreadFunc(GPU& gpu)
+ 
+         // Tell the main thread that we're done rendering
+         // and that it's safe to access the GPU state again.
++        FramesDone++;
+         Platform::Semaphore_Post(Sema_RenderDone);
+-
+-        RenderThreadRendering = false;
+     }
+ }
+ 
+@@ -1805,10 +1813,9 @@ u32* SoftRenderer::GetLine(int line)
+ {
+     if (RenderThreadRunning.load(std::memory_order_relaxed))
+     {
+-        if (line < 192)
+-            // We need a scanline, so let's wait for the render thread to finish it.
+-            // (both threads process scanlines from top-to-bottom,
+-            // so we don't need to wait for a specific row)
++        // We need a scanline, so let's wait for the render thread to finish it. Lines can't be counted by the number of
++        // times that the semaphore is posted, because the main thread doesn't always ask for all of them.
++        while (line < 192 && LinesDone.load() <= line)
+             Platform::Semaphore_Wait(Sema_ScanlineCount);
+     }
+ 
+diff --git a/src/GPU3D_Soft.h b/src/GPU3D_Soft.h
+index a201c6a..e9b4b9d 100644
+--- a/src/GPU3D_Soft.h
++++ b/src/GPU3D_Soft.h
+@@ -453,6 +453,8 @@ private:
+     void RenderPolygons(const GPU& gpu, bool threaded, Polygon** polygons, int npolys);
+ 
+     void RenderThreadFunc(GPU& gpu);
++    void WaitForRenderThread();
++    void FinishScanlines(int count);
+ 
+     // buffer dimensions are 258x194 to add a offscreen 1px border
+     // which simplifies edge marking tests
+@@ -483,14 +485,21 @@ private:
+ 
+     bool Enabled;
+ 
+-    bool FrameIdentical;
++    bool FrameIdentical = false;
+ 
+     // threading
+ 
+     bool Threaded = false;
+     Platform::Thread* RenderThread;
+     std::atomic_bool RenderThreadRunning;
+-    std::atomic_bool RenderThreadRendering;
++
++    // Number of frames that were requested by the main thread and that were finished by the render thread.
++    // When they are the same, the render thread is idle.
++    u32 FramesStarted = 0;
++    std::atomic<u32> FramesDone = 0;
++
++    // How many scanlines of the current frame are ready to be shown
++    std::atomic<int> LinesDone = 192;
+ 
+     // Used by the main thread to tell the render thread to start rendering a frame
+     Platform::Semaphore* Sema_RenderStart;

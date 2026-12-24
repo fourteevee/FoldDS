@@ -662,6 +662,12 @@
     <string name="console_style">Console style</string>
     <string name="fast_forward_turn_on">Turn fast-forward on</string>
     <string name="fast_forward_turn_off">Turn fast-forward off</string>
+    <string name="rotation">Rotation</string>
+    <string name="rotation_option">Rotation: %1$s</string>
+    <string name="rotation_automatic">Automatic</string>
+    <string name="rotation_right">Phone turned right</string>
+    <string name="rotation_left">Phone turned left</string>
+    <string name="rotation_system">Phone\'s auto-rotate</string>
     <string name="resolution">3D resolution</string>
     <string name="resolution_option">3D resolution: %1$s</string>
     <string name="resolution_original">Original</string>

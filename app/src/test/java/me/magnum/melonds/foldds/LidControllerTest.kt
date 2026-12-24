@@ -253,4 +253,13 @@ class PosturePolicyTest {
         // In the middle of a rotation
         assertEquals(false, PosturePolicy.isShrunk(2152, 2076, 2076, 2152))
     }
+
+    @Test
+    fun `the direction of the crease does not depend on how the window is rotated`() {
+        assertEquals(true, PosturePolicy.isCreaseVerticalWhenUpright(2152, 2076, 2152))
+        // Phones that fold into a square
+        assertEquals(false, PosturePolicy.isCreaseVerticalWhenUpright(1080, 1080, 2640))
+        // Window that was shrunk by the system
+        assertEquals(null, PosturePolicy.isCreaseVerticalWhenUpright(1400, 2076, 2152))
+    }
 }

@@ -179,11 +179,22 @@ class FileSystemRomsRepository(
         coroutineScope.launch(fileAccessDispatcher) {
             scanningStatus.value = RomScanningStatus.SCANNING
 
+            val foundUris = mutableSetOf<Uri>()
             scanForNewRoms().collect {
+                foundUris.add(it.uri)
                 addRom(it)
             }
+            removeDeletedRoms(foundUris)
 
             scanningStatus.value = RomScanningStatus.NOT_SCANNING
+        }
+    }
+
+    private fun removeDeletedRoms(foundUris: Set<Uri>) {
+        val deletedRoms = roms.filter { it.uri !in foundUris && DocumentFile.fromSingleUri(context, it.uri)?.exists() != true }
+        if (deletedRoms.isNotEmpty()) {
+            deletedRoms.forEach { removeRom(it, notifyChanged = false) }
+            onRomsChanged()
         }
     }
 

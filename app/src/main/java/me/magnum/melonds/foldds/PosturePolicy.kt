@@ -40,6 +40,21 @@ object PosturePolicy {
 
     private const val MIN_INNER_DISPLAY_DP = 600
 
+    /**
+     * How the crease runs in a phone that is held upright. The orientation of the crease is not used because it is relative to the window, and when the phone rotates the crease, the
+     * window and the display do not change at the same time.
+     *
+     * @param physicalWidth size of the display in its natural rotation
+     * @return null if it is unknown, which happens if the crease is not as long as the display because the window is smaller
+     */
+    fun isCreaseVerticalWhenUpright(creaseLength: Int, physicalWidth: Int, physicalHeight: Int): Boolean? {
+        return when (creaseLength) {
+            physicalHeight -> true
+            physicalWidth -> false
+            else -> null
+        }
+    }
+
     /** Whether the system shrunk the window to the orientation that was requested instead of rotating the display. */
     fun isShrunk(windowWidth: Int, windowHeight: Int, displayWidth: Int, displayHeight: Int): Boolean {
         // While the display is rotating, one of the sizes may be from before the rotation and the other from after it

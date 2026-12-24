@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -119,6 +120,7 @@ fun RomListScreen(
                     )
                 } else {
                     RomListTopBar(
+                        canRefresh = hasSearchDirectories && !isRefreshing,
                         showOverflowMenu = showOverflowMenu,
                         onOverflowMenuChange = { showOverflowMenu = it },
                         onSearchClick = { isSearchActive = true },
@@ -161,6 +163,7 @@ fun RomListScreen(
 
 @Composable
 private fun RomListTopBar(
+    canRefresh: Boolean,
     showOverflowMenu: Boolean,
     onOverflowMenuChange: (Boolean) -> Unit,
     onSearchClick: () -> Unit,
@@ -170,7 +173,7 @@ private fun RomListTopBar(
     onRefresh: () -> Unit,
     onNavigateToSettings: () -> Unit,
 ) {
-    val actionFocusRequesters = remember { List(3) { FocusRequester() } }
+    val actionFocusRequesters = remember { List(4) { FocusRequester() } }
     var lastFocusedActionIndex by rememberSaveable { mutableIntStateOf(-1) }
 
     TopAppBar(
@@ -205,9 +208,22 @@ private fun RomListTopBar(
                         )
                     }
 
+                    // It isn't disabled while refreshing because it would lose the focus
                     IconButton(
                         modifier = Modifier.focusRequester(actionFocusRequesters[1]).onFocusChanged {
                             if (it.isFocused) lastFocusedActionIndex = 1
+                        },
+                        onClick = { if (canRefresh) onRefresh() },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.action_refresh_rom_list),
+                        )
+                    }
+
+                    IconButton(
+                        modifier = Modifier.focusRequester(actionFocusRequesters[2]).onFocusChanged {
+                            if (it.isFocused) lastFocusedActionIndex = 2
                         },
                         onClick = onNavigateToConsoleStyle,
                     ) {
@@ -220,8 +236,8 @@ private fun RomListTopBar(
                     // Overflow menu
                     Box {
                         IconButton(
-                            modifier = Modifier.focusRequester(actionFocusRequesters[2]).onFocusChanged {
-                                if (it.isFocused) lastFocusedActionIndex = 2
+                            modifier = Modifier.focusRequester(actionFocusRequesters[3]).onFocusChanged {
+                                if (it.isFocused) lastFocusedActionIndex = 3
                             },
                             onClick = { onOverflowMenuChange(true) },
                         ) {
@@ -251,12 +267,6 @@ private fun RomListTopBar(
                                 onFirmwareBoot(ConsoleType.DS)
                             }) {
                                 Text(stringResource(R.string.action_boot_ds_menu))
-                            }
-                            DropdownMenuItem(onClick = {
-                                onOverflowMenuChange(false)
-                                onRefresh()
-                            }) {
-                                Text(stringResource(R.string.action_refresh_rom_list))
                             }
                             DropdownMenuItem(onClick = {
                                 onOverflowMenuChange(false)

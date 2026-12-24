@@ -3,11 +3,12 @@ A DS emulator for foldable phones that turns the phone into a DS. It's a modifie
 December 2026 and covered by the same license, the [GPLv3](./LICENSE).
 
 *  Unfolded, the phone shows the inside of a DS, with the crease as the hinge. Hold it so that the crease runs from left to right.
+   The console turns by itself, even if the phone's auto-rotate is off.
 *  Folding the phone closes the lid of the emulated DS and shows the lid on the outer screen.
 *  The console can look like an original DS, a DS Lite or a DSi, in any color.
 
-The code for all this is in `app/src/main/java/me/magnum/melonds/foldds`. Build it with `./gradlew :app:assemblePlayStoreProdRelease`, or add `-Pabis=x86_64` to run it in the Android
-emulator.
+The code for all this is in `app/src/main/java/me/magnum/melonds/foldds`. Changes to the emulator core, which is a submodule, are in `patches`, and the build applies them.
+Build it with `./gradlew :app:assemblePlayStoreProdRelease`, or add `-Pabis=x86_64` to run it in the Android emulator.
 
 Everything below is the original melonDS Android README.
 

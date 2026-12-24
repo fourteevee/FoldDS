@@ -81,6 +81,7 @@ private:
     void saveRewindState(RewindSaveState* rewindSaveState);
 
 private:
+    void applyInput();
     int instanceId;
     int consoleType;
     NDS* nds;
@@ -92,7 +93,9 @@ private:
     std::unique_ptr<SaveManager> ndsSave;
     std::unique_ptr<SaveManager> gbaSave;
     std::unique_ptr<SaveManager> firmwareSave;
-    u32 inputMask;
+    // Changed by the UI thread. The console is told about them between frames
+    std::atomic<u32> inputMask;
+    std::atomic<bool> isLidClosed = false;
 
     std::shared_ptr<EmulatorConfiguration> currentConfiguration;
     FrameQueue frameQueue;

@@ -23,6 +23,7 @@ class EmulatorMotionManager(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
     private val connectedControllerManager: ConnectedControllerManager,
+    private val getContentTurn: () -> Int = { 0 },
 ) {
 
     private val display: Display = ContextCompat.getDisplayOrDefault(context)
@@ -190,7 +191,7 @@ class EmulatorMotionManager(
      * need to rotate the sensor values to match.
      */
     private fun remapForDisplayRotation(x: Float, y: Float): Pair<Float, Float> {
-        return when (display.rotation) {
+        return when ((display.rotation + getContentTurn()) % 4) {
             Surface.ROTATION_90 -> Pair(-y, x)
             Surface.ROTATION_180 -> Pair(-x, -y)
             Surface.ROTATION_270 -> Pair(y, -x)

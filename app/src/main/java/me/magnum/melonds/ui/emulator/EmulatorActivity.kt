@@ -20,9 +20,12 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
@@ -68,6 +71,9 @@ import me.magnum.melonds.domain.model.rom.config.RomGbaSlotConfig
 import me.magnum.melonds.domain.model.ui.Orientation
 import me.magnum.melonds.extensions.insetsControllerCompat
 import me.magnum.melonds.extensions.setLayoutOrientation
+import me.magnum.melonds.foldds.LocalContentTurn
+import me.magnum.melonds.foldds.RotationSetting
+import me.magnum.melonds.foldds.turnContent
 import me.magnum.melonds.impl.emulator.LifecycleOwnerProvider
 import me.magnum.melonds.impl.layout.DeviceLayoutDisplayMapper
 import me.magnum.melonds.impl.layout.SecondaryDisplaySelector
@@ -178,10 +184,16 @@ class EmulatorActivity : AppCompatActivity() {
     @Inject
     lateinit var resolutionSetting: ResolutionSetting
 
+    @Inject
+    lateinit var rotationSetting: RotationSetting
+
     private lateinit var foldConsole: FoldConsole
     private lateinit var pressTracker: PressTracker
     // The dialog that is currently open, if it's one that can be closed when the phone is folded
     private var dismissibleDialog: AlertDialog? = null
+    private val contentTurn = mutableIntStateOf(0)
+    private var cutoutInsets = androidx.core.graphics.Insets.NONE
+    private val hideMessage = Runnable { binding.textMessage.isGone = true }
 
     private var presentation: ExternalPresentation? = null
 
@@ -202,6 +214,8 @@ class EmulatorActivity : AppCompatActivity() {
 
         override fun onDisplayChanged(displayId: Int) {
             updateDisplays()
+            // Turning the phone from one side to the other does not change the configuration, because the window keeps its size
+            foldConsole.updateTurn()
         }
     }
 
@@ -316,9 +330,8 @@ class EmulatorActivity : AppCompatActivity() {
         setupFullscreen()
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            binding.textFps.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                setMargins(insets.left, insets.top, insets.right, insets.bottom)
-            }
+            cutoutInsets = insets
+            updateFpsMargins()
 
             val uiInsets = Insets(insets.left, insets.top, insets.right, insets.bottom)
             viewModel.setUiInsets(uiInsets)
@@ -342,7 +355,7 @@ class EmulatorActivity : AppCompatActivity() {
             }
         })
         emulatorRumbleManager = EmulatorRumbleManager(this, lifecycleScope, connectedControllerManager)
-        emulatorMotionManager = EmulatorMotionManager(this, lifecycleScope, connectedControllerManager)
+        emulatorMotionManager = EmulatorMotionManager(this, lifecycleScope, connectedControllerManager) { contentTurn.intValue }
         frameRenderCoordinator = FrameRenderCoordinator()
         choreographerFrameRenderer = ChoreographerFrameRendererFactory.createFrameRenderer(frameRenderCoordinator)
         melonTouchHandler = MelonTouchHandler()
@@ -367,7 +380,10 @@ class EmulatorActivity : AppCompatActivity() {
             override fun onConsoleChanged() {
                 setupSoftInput(viewModel.runtimeLayout.value)
             }
+
+            override fun onConsoleTurned() = turnConsole()
         })
+        foldConsole.rotation = rotationSetting.current
         mainScreenRenderer = DSRenderer(this)
         binding.surfaceMain.apply {
             setRenderer(mainScreenRenderer)
@@ -411,30 +427,32 @@ class EmulatorActivity : AppCompatActivity() {
                     }
                 }
 
-                AchievementUpdatesUi(viewModel)
+                CompositionLocalProvider(LocalContentTurn provides contentTurn.intValue) {
+                    AchievementUpdatesUi(viewModel)
 
-                RewindWindowUi(
-                    state = rewindWindowState.value,
-                    onRewindSaveStateSelected = { state ->
-                        viewModel.rewindToState(state)
-                        closeRewindWindow()
-                    },
-                    onDismiss = ::closeRewindWindow,
-                )
-
-                if (showAchievementList.value) {
-                    AchievementListDialog(
-                        viewModel = achievementsViewModel,
-                        onDismiss = ::closeAchievementList,
+                    RewindWindowUi(
+                        state = rewindWindowState.value,
+                        onRewindSaveStateSelected = { state ->
+                            viewModel.rewindToState(state)
+                            closeRewindWindow()
+                        },
+                        onDismiss = ::closeRewindWindow,
                     )
-                }
 
-                if (showPendingSubmissionsDialog.value) {
-                    PendingSubmissionsDialog(
-                        pendingSubmissionsSummaryFlow = viewModel.pendingSubmissionsSummary,
-                        onExit = { viewModel.exitEmulator(force = true) },
-                        onCancel = ::closePendingSubmissionsDialog,
-                    )
+                    if (showAchievementList.value) {
+                        AchievementListDialog(
+                            viewModel = achievementsViewModel,
+                            onDismiss = ::closeAchievementList,
+                        )
+                    }
+
+                    if (showPendingSubmissionsDialog.value) {
+                        PendingSubmissionsDialog(
+                            pendingSubmissionsSummaryFlow = viewModel.pendingSubmissionsSummary,
+                            onExit = { viewModel.exitEmulator(force = true) },
+                            onCancel = ::closePendingSubmissionsDialog,
+                        )
+                    }
                 }
             }
         }
@@ -533,7 +551,7 @@ class EmulatorActivity : AppCompatActivity() {
                         ToastEvent.InternalError -> R.string.emulator_stop_internal_error to Toast.LENGTH_LONG
                     }
 
-                    Toast.makeText(this@EmulatorActivity, message, duration).show()
+                    showMessage(message, duration)
                 }
             }
         }
@@ -768,7 +786,7 @@ class EmulatorActivity : AppCompatActivity() {
                     .setOnCancelListener {
                         resumeEmulatorIfOpen()
                     }
-                    .show()
+                    .showTurned()
         }
     }
 
@@ -912,17 +930,53 @@ class EmulatorActivity : AppCompatActivity() {
             bottomView?.baseAlpha ?: 1f,
             topView?.onTop ?: false,
             bottomView?.onTop ?: false,
+            contentTurn.intValue,
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val exclusionArea = if (binding.viewConsoleShell.isVisible) {
                 // The console's buttons are at the edges, where sliding a thumb would be taken for a back gesture
-                android.graphics.Rect(0, 0, binding.viewLayoutControls.width, binding.viewLayoutControls.height)
+                android.graphics.Rect(0, 0, binding.root.width, binding.root.height)
             } else {
                 bottomView?.getRect()?.let { android.graphics.Rect(it.x, it.y, it.right, it.bottom) }
             }
             window?.systemGestureExclusionRects = listOfNotNull(exclusionArea)
         }
+    }
+
+    private fun turnConsole() {
+        contentTurn.intValue = foldConsole.quarterTurns
+        binding.layoutTurned.quarterTurns = foldConsole.quarterTurns
+        dismissibleDialog?.turnContent(foldConsole.quarterTurns)
+        updateFpsMargins()
+        // Turning it upside down keeps the size but moves the crease. Views can't be replaced in the middle of a layout pass
+        handler.post { setupSoftInput(viewModel.runtimeLayout.value) }
+    }
+
+    /** Keeps the counter away from the camera. */
+    private fun updateFpsMargins() {
+        val sides = with(cutoutInsets) { listOf(left, top, right, bottom) }
+        // Turning the content clockwise puts its left side at the top of the window
+        fun side(index: Int) = sides[(index + contentTurn.intValue) % 4]
+        binding.textFps.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            setMargins(side(0), side(1), side(2), side(3))
+        }
+    }
+
+    private fun showMessage(@StringRes message: Int, duration: Int) {
+        if (contentTurn.intValue == 0) {
+            Toast.makeText(this, message, duration).show()
+            return
+        }
+        binding.textMessage.setText(message)
+        binding.textMessage.isVisible = true
+        handler.removeCallbacks(hideMessage)
+        handler.postDelayed(hideMessage, if (duration == Toast.LENGTH_LONG) 3500 else 2000)
+    }
+
+    /** Must be used instead of [AlertDialog.Builder.show], so that the dialog is turned like the console. */
+    private fun AlertDialog.Builder.showTurned(isCancelable: Boolean = true): AlertDialog {
+        return show().also { it.turnContent(contentTurn.intValue, isCancelable) }
     }
 
     private fun setupInputHandling(controllerConfiguration: ControllerConfiguration) {
@@ -945,7 +999,13 @@ class EmulatorActivity : AppCompatActivity() {
             return
         }
 
-        val menuOptions = pauseMenu.options.filter { it != RomPauseMenuOption.RESOLUTION || resolutionSetting.isAvailable }
+        val menuOptions = pauseMenu.options.filter {
+            when (it) {
+                RomPauseMenuOption.RESOLUTION -> resolutionSetting.isAvailable
+                RomPauseMenuOption.ROTATION -> foldConsole.canTurn
+                else -> true
+            }
+        }
         val options = Array(menuOptions.size) {
             getPauseMenuOptionText(menuOptions[it])
         }
@@ -960,6 +1020,7 @@ class EmulatorActivity : AppCompatActivity() {
                             resumeEmulatorIfOpen()
                         }
                         RomPauseMenuOption.RESOLUTION -> showResolutionDialog()
+                        RomPauseMenuOption.ROTATION -> showRotationDialog()
                         RomPauseMenuOption.CONSOLE_STYLE -> consoleStyleLauncher.launch(Intent(this, ConsoleStyleActivity::class.java))
                         else -> viewModel.onPauseMenuOptionSelected(selectedOption)
                     }
@@ -971,25 +1032,40 @@ class EmulatorActivity : AppCompatActivity() {
                 .setOnCancelListener {
                     resumeEmulatorIfOpen()
                 }
-                .show()
+                .showTurned()
     }
 
     private fun getPauseMenuOptionText(option: PauseMenuOption): String {
         return when (option) {
             RomPauseMenuOption.FAST_FORWARD -> getString(if (frontendInputHandler.fastForwardEnabled) R.string.fast_forward_turn_off else R.string.fast_forward_turn_on)
             RomPauseMenuOption.RESOLUTION -> getString(R.string.resolution_option, resolutionSetting.current.label(this))
+            RomPauseMenuOption.ROTATION -> getString(R.string.rotation_option, getString(rotationSetting.current.label))
             else -> getString(option.textResource)
         }
     }
 
     private fun showResolutionDialog() {
         val resolutions = ResolutionSetting.Resolution.entries
-        activeOverlays.addActiveOverlay(EmulatorOverlay.RESOLUTION_DIALOG)
+        showChoiceDialog(R.string.resolution, resolutions.map { it.label(this) }, resolutions.indexOf(resolutionSetting.current)) {
+            resolutionSetting.current = resolutions[it]
+            viewModel.onSettingsChanged()
+        }
+    }
+
+    private fun showRotationDialog() {
+        val rotations = RotationSetting.Rotation.entries
+        showChoiceDialog(R.string.rotation, rotations.map { getString(it.label) }, rotations.indexOf(rotationSetting.current)) {
+            rotationSetting.current = rotations[it]
+            foldConsole.rotation = rotations[it]
+        }
+    }
+
+    private fun showChoiceDialog(@StringRes title: Int, choices: List<String>, selected: Int, onSelected: (Int) -> Unit) {
+        activeOverlays.addActiveOverlay(EmulatorOverlay.CHOICE_DIALOG)
         dismissibleDialog = AlertDialog.Builder(this)
-            .setTitle(R.string.resolution)
-            .setSingleChoiceItems(resolutions.map { it.label(this) }.toTypedArray(), resolutions.indexOf(resolutionSetting.current)) { dialog, which ->
-                resolutionSetting.current = resolutions[which]
-                viewModel.onSettingsChanged()
+            .setTitle(title)
+            .setSingleChoiceItems(choices.toTypedArray(), selected) { dialog, which ->
+                onSelected(which)
                 dialog.cancel()
             }
             .setNegativeButton(R.string.cancel) { dialog, _ ->
@@ -997,12 +1073,12 @@ class EmulatorActivity : AppCompatActivity() {
             }
             .setOnDismissListener {
                 onDismissibleDialogClosed(it)
-                activeOverlays.removeActiveOverlay(EmulatorOverlay.RESOLUTION_DIALOG)
+                activeOverlays.removeActiveOverlay(EmulatorOverlay.CHOICE_DIALOG)
             }
             .setOnCancelListener {
                 resumeEmulatorIfOpen()
             }
-            .show()
+            .showTurned()
     }
 
     private fun disableScreenTimeOut() {
@@ -1072,7 +1148,7 @@ class EmulatorActivity : AppCompatActivity() {
             .setOnCancelListener {
                 resumeEmulatorIfOpen()
             }
-            .show()
+            .showTurned()
         dismissibleDialog = dialog
     }
 
@@ -1086,7 +1162,7 @@ class EmulatorActivity : AppCompatActivity() {
                 dialog.dismiss()
                 finish()
             }
-            .show()
+            .showTurned(isCancelable = false)
     }
 
     private fun showRomNotFoundDialog(romPath: String) {
@@ -1100,7 +1176,7 @@ class EmulatorActivity : AppCompatActivity() {
             .setOnDismissListener {
                 finish()
             }
-            .show()
+            .showTurned()
     }
 
     private fun showFirmwareLoadErrorDialog(error: EmulatorState.FirmwareLoadError) {
@@ -1113,7 +1189,7 @@ class EmulatorActivity : AppCompatActivity() {
                 dialog.dismiss()
                 finish()
             }
-            .show()
+            .showTurned(isCancelable = false)
     }
 
     private fun showRewindWindow(rewindWindow: RewindWindow, windowPosition: RewindWindowPosition) {
@@ -1167,6 +1243,7 @@ class EmulatorActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         updateOrientation(newConfig)
+        foldConsole.updateTurn()
         // There is an issue in which, after moving the app to a different display, the app reports that it is still running on the previous display. Adding a frame of delay
         // seems to fix the problem.
         handler.post {

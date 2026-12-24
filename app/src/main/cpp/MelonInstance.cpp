@@ -356,6 +356,7 @@ u32 MelonInstance::runFrame()
         nds->GPU.GetRenderer3D().SetOutputTexture(backBuffer, renderFrame->frameTexture);
     }
 
+    applyInput();
     u32 nLines = nds->RunFrame();
     retroAchievementsManager->FrameUpdate();
 
@@ -450,28 +451,32 @@ void MelonInstance::pressKey(u32 key)
 {
     // Special handling for Lid input
     if (key == 16 + 7)
-    {
-        nds->SetLidClosed(true);
-    }
+        isLidClosed = true;
     else
-    {
         inputMask &= ~(1 << key);
-        nds->SetKeyMask(inputMask);
-    }
 }
 
 void MelonInstance::releaseKey(u32 key)
 {
     // Special handling for Lid input
     if (key == 16 + 7)
-    {
-        nds->SetLidClosed(false);
-    }
+        isLidClosed = false;
     else
-    {
         inputMask |= (1 << key);
-        nds->SetKeyMask(inputMask);
-    }
+}
+
+/**
+ * Tells the console about the buttons and the lid. They change in the UI thread, but both can wake up the console, which restarts the 3D renderer. That can only be done by the
+ * thread that runs the console, when it's between frames.
+ */
+void MelonInstance::applyInput()
+{
+    nds->SetKeyMask(inputMask);
+
+    // Opening the lid also triggers an interrupt, so it must only be done when it was closed
+    bool isClosed = isLidClosed;
+    if (isClosed != nds->IsLidClosed())
+        nds->SetLidClosed(isClosed);
 }
 
 void MelonInstance::syncRtcToSystem()

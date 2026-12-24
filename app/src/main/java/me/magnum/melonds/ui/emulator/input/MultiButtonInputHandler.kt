@@ -2,6 +2,7 @@ package me.magnum.melonds.ui.emulator.input
 
 import android.view.MotionEvent
 import android.view.View
+import me.magnum.melonds.common.vibration.TouchVibration
 import me.magnum.melonds.common.vibration.TouchVibrator
 import me.magnum.melonds.domain.model.Input
 import me.magnum.melonds.domain.model.Point
@@ -62,9 +63,7 @@ abstract class MultiButtonInputHandler(inputListener: IInputListener, enableHapt
             inputListener.onKeyReleased(it)
         }
 
-        if (tempInputList.isNotEmpty()) {
-            performHapticFeedback(v, HapticFeedbackType.KEY_RELEASE)
-        }
+        val hasReleases = tempInputList.isNotEmpty()
 
         tempInputList.clear()
         newPressedInputs.filterNotTo(tempInputList) {
@@ -73,8 +72,16 @@ abstract class MultiButtonInputHandler(inputListener: IInputListener, enableHapt
             inputListener.onKeyPress(it)
         }
 
-        if (tempInputList.isNotEmpty()) {
-            performHapticFeedback(v, HapticFeedbackType.KEY_PRESS)
+        if (event.actionMasked != MotionEvent.ACTION_CANCEL) {
+            TouchVibration.forChange(
+                isMoving = event.actionMasked == MotionEvent.ACTION_MOVE,
+                wasAnyPressed = pressedInputs.isNotEmpty(),
+                isAnyPressed = newPressedInputs.isNotEmpty(),
+                hasNewPresses = tempInputList.isNotEmpty(),
+                hasReleases = hasReleases,
+            )?.let {
+                performHapticFeedback(it)
+            }
         }
 
         pressedInputs.clear()

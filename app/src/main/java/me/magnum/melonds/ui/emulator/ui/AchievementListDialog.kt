@@ -17,6 +17,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
 import kotlinx.coroutines.flow.collectLatest
+import me.magnum.melonds.foldds.LocalContentTurn
+import me.magnum.melonds.foldds.turned
 import me.magnum.melonds.ui.emulator.EmulatorRetroAchievementsViewModel
 import me.magnum.melonds.ui.theme.MelonTheme
 
@@ -48,7 +50,7 @@ fun AchievementListDialog(
         MelonTheme(isDarkTheme = true) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colors.onSurface) {
                 AchievementList(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.turned(LocalContentTurn.current).fillMaxSize(),
                     state = achievementListState,
                     onViewAchievement = viewModel::viewAchievement,
                     onRetry = viewModel::retryLoadAchievements,

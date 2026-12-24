@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.util.Size
+import android.view.OrientationEventListener
 import android.view.Surface
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
@@ -47,6 +48,8 @@ class FoldConsole(
         fun closeDialogs()
         /** The layout must be created again because something that affects it changed. */
         fun onConsoleChanged()
+        /** The content must be shown with a different [quarterTurns]. */
+        fun onConsoleTurned()
     }
 
     private val sensorManager = activity.getSystemService<SensorManager>()
@@ -59,6 +62,32 @@ class FoldConsole(
     private val lidDetector = LidDetector()
     private var crease: FoldingFeature? = null
     private var lidAnimator: ValueAnimator? = null
+
+    private val turnSelector = ContentTurn.Selector()
+    private val turnListener = object : OrientationEventListener(activity) {
+        override fun onOrientationChanged(orientation: Int) {
+            turnSelector.onPhoneTurned(orientation)
+            updateTurn()
+        }
+    }
+
+    /** How far the content must be turned in the window. See [ContentTurn]. */
+    var quarterTurns = 0
+        private set
+
+    /** Whether [rotation] makes any difference in this phone. */
+    val canTurn get() = isSupported && areOrientationRequestsIgnored && isCreaseVerticalWhenUpright
+
+    var rotation = RotationSetting.Rotation.AUTOMATIC
+        set(value) {
+            field = value
+            turnSelector.fixedQuarter = when (value) {
+                RotationSetting.Rotation.TURNED_RIGHT -> 1
+                RotationSetting.Rotation.TURNED_LEFT -> 3
+                else -> null
+            }
+            updateTurn()
+        }
 
     var skin: ConsoleSkin = ConsoleSkin.DEFAULT
         set(value) {
@@ -131,12 +160,14 @@ class FoldConsole(
     fun onStart() {
         if (!isSupported) return
         onDisplayChanged()
+        turnListener.enable()
         // The sensor always reports its current value when it's registered
         sensorManager?.registerListener(this, hingeSensor, SensorManager.SENSOR_DELAY_NORMAL)
     }
 
     fun onStop() {
         if (!isSupported) return
+        turnListener.disable()
         sensorManager?.unregisterListener(this)
     }
 
@@ -174,6 +205,7 @@ class FoldConsole(
         if (lidDetector.onDisplayChanged(isOnCoverDisplay())) onLidMoved()
         updateLidArtwork()
         updateOrientation()
+        updateTurn()
     }
 
     fun onWindowLayoutChanged(layoutInfo: WindowLayoutInfo) {
@@ -183,6 +215,14 @@ class FoldConsole(
         crease = newCrease
         if (lidDetector.onDisplayChanged(isOnCoverDisplay())) onLidMoved()
         updateOrientation()
+        if (newCrease != null && !isOnCoverDisplay()) {
+            val display = ContextCompat.getDisplayOrDefault(activity).mode
+            val creaseLength = newCrease.bounds.let { maxOf(it.width(), it.height()) }
+            PosturePolicy.isCreaseVerticalWhenUpright(creaseLength, display.physicalWidth, display.physicalHeight)?.let {
+                isCreaseVerticalWhenUpright = it
+            }
+        }
+        updateTurn()
         // Bending the phone also gets here. Creating the layout again releases every button, so only do it if the crease moved
         if (oldCrease?.bounds != newCrease?.bounds || oldCrease?.orientation != newCrease?.orientation) {
             host.onConsoleChanged()
@@ -242,6 +282,19 @@ class FoldConsole(
         }
     }
 
+    /** Must be called as soon as the display rotates, before anything is drawn. Otherwise the content is shown in the wrong direction for a moment. */
+    fun updateTurn() {
+        val turns = if (rotation == RotationSetting.Rotation.SYSTEM || !canTurn || activity.isInMultiWindowMode || isOnCoverDisplay()) {
+            0
+        } else {
+            turnSelector.select(ContextCompat.getDisplayOrDefault(activity).rotation)
+        }
+        if (turns != quarterTurns) {
+            quarterTurns = turns
+            host.onConsoleTurned()
+        }
+    }
+
     // endregion
 
     // region Open console
@@ -249,6 +302,7 @@ class FoldConsole(
     /**
      * Replaces the components of the given layout with the ones of the console.
      *
+     * @param width of the content, after turning it
      * @return null if the console can't be shown right now and the regular layout must be used
      */
     fun buildLayout(base: RuntimeInputLayoutConfiguration, width: Int, height: Int): RuntimeInputLayoutConfiguration? {
@@ -257,7 +311,7 @@ class FoldConsole(
             return null
         }
 
-        val creaseY = crease?.takeIf { it.orientation == FoldingFeature.Orientation.HORIZONTAL }?.bounds?.centerY() ?: (height / 2)
+        val creaseY = getCreaseY(width, height) ?: (height / 2)
         val geometry = ConsoleGeometry.compute(width, height, creaseY, skin.model)
         shellView.setConsole(skin, geometry)
         shellView.isVisible = true
@@ -279,6 +333,16 @@ class FoldConsole(
             softInputOpacity = 100,
             layout = base.layout.copy(mainScreenLayout = ScreenLayout(components)),
         )
+    }
+
+    /** Where the crease is in the turned content. Null if it isn't between both screens. */
+    private fun getCreaseY(width: Int, height: Int): Int? {
+        val crease = crease ?: return null
+        val isTurned = quarterTurns % 2 == 1
+        if ((crease.orientation == FoldingFeature.Orientation.VERTICAL) != isTurned) return null
+        val windowWidth = if (isTurned) height else width
+        val windowHeight = if (isTurned) width else height
+        return ContentTurn.toContent(crease.bounds.centerX(), crease.bounds.centerY(), windowWidth, windowHeight, quarterTurns).second
     }
 
     // endregion
@@ -316,5 +380,8 @@ class FoldConsole(
 
         // Doesn't change while the phone is on, so there's no need to find out again in every game
         var areOrientationRequestsIgnored = false
+
+        // True for every phone that opens like a book. The crease may not be reported until the hinge moves
+        var isCreaseVerticalWhenUpright = true
     }
 }

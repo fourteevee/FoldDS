@@ -15,15 +15,13 @@
             app:iconSpaceReserved="false"
             android:defaultValue="true" />
 
-    <!-- Vibration strength can go to 255 but the finer controls are in the lower values. As such, the max value is
-         set to 100 -->
     <SeekBarPreference
-            android:key="input_touch_haptic_feedback_strength"
+            android:key="input_touch_vibration_strength"
             android:title="@string/vibration_strength"
             android:dependency="input_touch_haptic_feedback_enabled"
             app:iconSpaceReserved="false"
-            app:updatesContinuously="true"
-            android:defaultValue="30"
+            app:updatesContinuously="false"
+            android:defaultValue="70"
             app:min="1"
             android:max="100" />
 

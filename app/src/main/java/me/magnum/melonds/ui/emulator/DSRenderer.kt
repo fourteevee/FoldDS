@@ -14,6 +14,7 @@ import me.magnum.melonds.domain.model.SCREEN_HEIGHT
 import me.magnum.melonds.domain.model.VideoFiltering
 import me.magnum.melonds.domain.model.layout.BackgroundMode
 import me.magnum.melonds.domain.model.render.PresentFrameWrapper
+import me.magnum.melonds.foldds.ContentTurn
 import me.magnum.melonds.ui.emulator.model.RuntimeRendererConfiguration
 import me.magnum.melonds.ui.emulator.render.EmulatorRenderer
 import me.magnum.melonds.utils.BitmapUtils
@@ -51,6 +52,7 @@ class DSRenderer(private val context: Context) : EmulatorRenderer {
     private var bottomAlpha: Float = 1f
     private var topOnTop: Boolean = false
     private var bottomOnTop: Boolean = false
+    private var quarterTurns: Int = 0
 
     private var width = 0f
     private var height = 0f
@@ -75,6 +77,7 @@ class DSRenderer(private val context: Context) : EmulatorRenderer {
         bottomAlpha: Float,
         topOnTop: Boolean,
         bottomOnTop: Boolean,
+        quarterTurns: Int = 0,
     ) {
         synchronized(configurationLock) {
             this.topScreenRect = topScreenRect
@@ -83,6 +86,7 @@ class DSRenderer(private val context: Context) : EmulatorRenderer {
             this.bottomAlpha = bottomAlpha
             this.topOnTop = topOnTop
             this.bottomOnTop = bottomOnTop
+            this.quarterTurns = quarterTurns
             mustUpdateConfiguration = true
         }
     }
@@ -204,20 +208,24 @@ class DSRenderer(private val context: Context) : EmulatorRenderer {
     }
 
     private fun buildScreenVertexData(rect: Rect, uvs: FloatArray, alpha: Float): FloatArray {
-        val left = screenXToViewportX(rect.x)
-        val right = screenXToViewportX(rect.x + rect.width)
-        val top = screenYToViewportY(rect.y)
-        val bottom = screenYToViewportY(rect.y + rect.height)
+        // The areas are relative to the content, which may be turned in relation to the surface
+        fun corner(x: Int, y: Int): FloatArray {
+            val (surfaceX, surfaceY) = ContentTurn.toWindow(x, y, width.toInt(), height.toInt(), quarterTurns)
+            return floatArrayOf(screenXToViewportX(surfaceX), screenYToViewportY(surfaceY))
+        }
+        val topLeft = corner(rect.x, rect.y)
+        val topRight = corner(rect.x + rect.width, rect.y)
+        val bottomLeft = corner(rect.x, rect.y + rect.height)
+        val bottomRight = corner(rect.x + rect.width, rect.y + rect.height)
 
-        // TODO: Apply rotation, like in ExternalScreenRender. Apply to background as well. Rename this class to something more generic
         return floatArrayOf(
-            // Position    UVs               Alpha
-            left, bottom,  uvs[0], uvs[1],   alpha,
-            left, top,     uvs[2], uvs[3],   alpha,
-            right, top,    uvs[4], uvs[5],   alpha,
-            left, bottom,  uvs[6], uvs[7],   alpha,
-            right, top,    uvs[8], uvs[9],   alpha,
-            right, bottom, uvs[10], uvs[11], alpha,
+            // Position                       UVs               Alpha
+            bottomLeft[0], bottomLeft[1],     uvs[0], uvs[1],   alpha,
+            topLeft[0], topLeft[1],           uvs[2], uvs[3],   alpha,
+            topRight[0], topRight[1],         uvs[4], uvs[5],   alpha,
+            bottomLeft[0], bottomLeft[1],     uvs[6], uvs[7],   alpha,
+            topRight[0], topRight[1],         uvs[8], uvs[9],   alpha,
+            bottomRight[0], bottomRight[1],   uvs[10], uvs[11], alpha,
         )
     }
 

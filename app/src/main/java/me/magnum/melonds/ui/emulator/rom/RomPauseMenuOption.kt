@@ -11,6 +11,7 @@ enum class RomPauseMenuOption(override val textResource: Int) : PauseMenuOption 
     RESOLUTION(R.string.resolution),
     CHEATS(R.string.cheats),
     VIEW_ACHIEVEMENTS(R.string.achievements),
+    ROTATION(R.string.rotation),
     CONSOLE_STYLE(R.string.console_style),
     SETTINGS(R.string.settings),
     RESET(R.string.reset),

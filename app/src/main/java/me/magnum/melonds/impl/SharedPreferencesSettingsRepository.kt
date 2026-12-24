@@ -477,7 +477,7 @@ class SharedPreferencesSettingsRepository(
     }
 
     override fun getTouchHapticFeedbackStrength(): Int {
-        val strength = preferences.getInt("input_touch_haptic_feedback_strength", 30)
+        val strength = preferences.getInt("input_touch_vibration_strength", 70)
         return strength.coerceIn(1, 100)
     }
 

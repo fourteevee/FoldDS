@@ -14,42 +14,72 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"/>
 
-    <me.magnum.melonds.foldds.ConsoleShellView
-            android:id="@+id/view_console_shell"
+    <!-- Everything that turns with the console. The game itself is drawn turned by its renderer -->
+    <me.magnum.melonds.foldds.TurnedLayout
+            android:id="@+id/layout_turned"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone" />
+            android:layout_height="match_parent">
 
-    <me.magnum.melonds.ui.emulator.RuntimeLayoutView
-            android:id="@+id/view_layout_controls"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+        <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
 
-    <TextView
-            android:id="@+id/textFps"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="12dp"
-            android:textColor="@android:color/white"
-            tools:text="FPS: 60"/>
+            <me.magnum.melonds.foldds.ConsoleShellView
+                    android:id="@+id/view_console_shell"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
 
-    <TextView
-            android:id="@+id/textLoading"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            android:textSize="32sp"
-            android:textStyle="bold"
-            android:textColor="@android:color/white"
-            android:text="@string/info_loading"/>
+            <me.magnum.melonds.ui.emulator.RuntimeLayoutView
+                    android:id="@+id/view_layout_controls"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
 
-    <androidx.compose.ui.platform.ComposeView
-            android:id="@+id/layout_compose"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            <TextView
+                    android:id="@+id/textFps"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="12dp"
+                    android:textColor="@android:color/white"
+                    tools:text="FPS: 60"/>
+
+            <TextView
+                    android:id="@+id/textLoading"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    android:textSize="32sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/white"
+                    android:text="@string/info_loading"/>
+
+            <androidx.compose.ui.platform.ComposeView
+                    android:id="@+id/layout_compose"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+            <!-- Replaces toasts, which can't be turned -->
+            <TextView
+                    android:id="@+id/text_message"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="48dp"
+                    android:paddingHorizontal="20dp"
+                    android:paddingVertical="12dp"
+                    android:background="@drawable/background_message"
+                    android:textColor="@android:color/white"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </me.magnum.melonds.foldds.TurnedLayout>
 
     <!-- Must be the last one, to hide everything else -->
     <me.magnum.melonds.foldds.LidView
