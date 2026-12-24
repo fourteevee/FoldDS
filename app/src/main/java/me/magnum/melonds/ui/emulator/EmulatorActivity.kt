@@ -50,6 +50,8 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.squareup.picasso.Picasso
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
@@ -73,6 +75,9 @@ import me.magnum.melonds.extensions.insetsControllerCompat
 import me.magnum.melonds.extensions.setLayoutOrientation
 import me.magnum.melonds.foldds.LocalContentTurn
 import me.magnum.melonds.foldds.RotationSetting
+import me.magnum.melonds.foldds.password.PasswordScannerActivity
+import me.magnum.melonds.foldds.password.PasswordTyper
+import me.magnum.melonds.foldds.password.RescuePassword
 import me.magnum.melonds.foldds.turnContent
 import me.magnum.melonds.impl.emulator.LifecycleOwnerProvider
 import me.magnum.melonds.impl.layout.DeviceLayoutDisplayMapper
@@ -277,6 +282,8 @@ class EmulatorActivity : AppCompatActivity() {
         override fun onRewind() {
             viewModel.onOpenRewind()
         }
+
+        override fun onScanPassword() = scanPassword()
     }
     private val settingsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.onSettingsChanged()
@@ -291,6 +298,24 @@ class EmulatorActivity : AppCompatActivity() {
     private val consoleStyleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         resumeEmulatorIfOpen()
     }
+    private val passwordScannerLauncher = registerForActivityResult(PasswordScannerActivity.Contract()) { password ->
+        // The game is resumed when this activity is
+        if (password != null) typePassword(password)
+    }
+    private var passwordJob: Job? = null
+    private val passwordTyper = PasswordTyper(object : PasswordTyper.Game {
+        override suspend fun captureTouchScreen() = viewModel.captureTouchScreen()
+
+        override suspend fun tapTouchScreen(coordinates: IntArray, holdFrames: Int, gapFrames: Int) {
+            MelonEmulator.setFastForwardEnabled(true)
+            try {
+                MelonEmulator.tapScreen(coordinates, holdFrames, gapFrames)
+                while (MelonEmulator.isTappingScreen()) delay(20)
+            } finally {
+                MelonEmulator.setFastForwardEnabled(frontendInputHandler.fastForwardEnabled)
+            }
+        }
+    })
     private val permissionRequestLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         lifecycleScope.launch {
             it.keys.forEach { permission ->
@@ -963,15 +988,60 @@ class EmulatorActivity : AppCompatActivity() {
         }
     }
 
-    private fun showMessage(@StringRes message: Int, duration: Int) {
+    private fun showMessage(@StringRes message: Int, duration: Int) = showMessage(getString(message), duration)
+
+    private fun showMessage(message: String, duration: Int) {
         if (contentTurn.intValue == 0) {
             Toast.makeText(this, message, duration).show()
             return
         }
-        binding.textMessage.setText(message)
+        binding.textMessage.text = message
         binding.textMessage.isVisible = true
         handler.removeCallbacks(hideMessage)
         handler.postDelayed(hideMessage, if (duration == Toast.LENGTH_LONG) 3500 else 2000)
+    }
+
+    private fun scanPassword() {
+        if (passwordJob?.isActive == true || !viewModel.emulatorState.value.isRunning()) return
+        passwordJob = lifecycleScope.launch {
+            if (passwordTyper.isScreenOpen()) {
+                passwordScannerLauncher.launch(foldConsole.turnOnPhone)
+            } else {
+                showMessage(R.string.password_open_screen, Toast.LENGTH_LONG)
+            }
+        }
+    }
+
+    /** The game sleeps while the lid is closed. If the phone was just unfolded, the lid may still be closed or close again for a moment, until the system reports the new display. */
+    private suspend fun awaitLidOpen() {
+        var openChecks = 0
+        while (openChecks < 4) {
+            delay(50)
+            openChecks = if (foldConsole.isLidClosed || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) 0 else openChecks + 1
+        }
+    }
+
+    private fun typePassword(password: String) {
+        passwordJob?.cancel()
+        passwordJob = lifecycleScope.launch {
+            awaitLidOpen()
+            showMessage(R.string.password_typing, Toast.LENGTH_LONG)
+            val message = when (passwordTyper.type(password)) {
+                PasswordTyper.Result.TYPED -> {
+                    val contents = RescuePassword.parse(password)
+                    val text = when (contents?.kind) {
+                        RescuePassword.Kind.A_OK -> R.string.password_typed_a_ok
+                        RescuePassword.Kind.THANK_YOU -> R.string.password_typed_thank_you
+                        else -> R.string.password_typed_sos
+                    }
+                    getString(text, contents?.teamName.orEmpty())
+                }
+                PasswordTyper.Result.SCREEN_NOT_OPEN -> getString(R.string.password_open_screen)
+                PasswordTyper.Result.TAPS_IGNORED -> getString(R.string.password_taps_ignored)
+                PasswordTyper.Result.FAILED -> getString(R.string.password_failed)
+            }
+            showMessage(message, Toast.LENGTH_LONG)
+        }
     }
 
     /** Must be used instead of [AlertDialog.Builder.show], so that the dialog is turned like the console. */

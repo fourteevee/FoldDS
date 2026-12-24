@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
@@ -44,6 +46,17 @@
             android:name="android.game_mode_config"
             android:resource="@xml/game_mode_config" />
 
+        <!-- The screens that use the camera adapt to every direction. Without these, Android turns the display while the camera is in use, and for some seconds afterwards -->
+        <property
+            android:name="android.window.PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION"
+            android:value="false" />
+        <property
+            android:name="android.window.PROPERTY_CAMERA_COMPAT_ALLOW_REFRESH"
+            android:value="false" />
+        <property
+            android:name="android.window.PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION"
+            android:value="false" />
+
         <activity
             android:name=".ui.romlist.RomListActivity"
             android:theme="@style/SplashTheme"
@@ -74,6 +87,19 @@
         <activity
             android:name=".foldds.ConsoleStyleActivity"
             android:label="@string/console_style"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".foldds.online.OnlinePlayActivity"
+            android:label="@string/online_play"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name=".foldds.password.PasswordScannerActivity"
+            android:theme="@style/EmulatorTheme"
+            android:label="@string/password_from_photo"
+            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|uiMode|density|fontScale|colorMode|layoutDirection|navigation|touchscreen"
             android:exported="false">
         </activity>
         <activity

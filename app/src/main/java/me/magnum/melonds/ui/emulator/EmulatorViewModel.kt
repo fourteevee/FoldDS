@@ -69,6 +69,8 @@ import me.magnum.melonds.domain.repositories.RomsRepository
 import me.magnum.melonds.domain.repositories.SaveStatesRepository
 import me.magnum.melonds.domain.repositories.SettingsRepository
 import me.magnum.melonds.domain.services.EmulatorManager
+import me.magnum.melonds.foldds.password.GrayImage
+import me.magnum.melonds.foldds.password.PasswordEntryScreen
 import me.magnum.melonds.impl.emulator.EmulatorSession
 import me.magnum.melonds.impl.layout.UILayoutProvider
 import me.magnum.melonds.ui.emulator.component.RetroAchievementsSubmissionHandler
@@ -88,6 +90,7 @@ import me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption
 import me.magnum.melonds.utils.EventSharedFlow
 import me.magnum.rcheevosapi.exception.UserTokenExpiredException
 import me.magnum.rcheevosapi.model.RAUserAuth
+import java.nio.ByteOrder
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -576,6 +579,17 @@ class EmulatorViewModel @Inject constructor(
         return (_emulatorState.value as? EmulatorState.RunningRom)?.let {
             saveStatesRepository.deleteRomSaveState(it.rom, slot)
             getRomSaveStateSlots(it.rom)
+        }
+    }
+
+    /** Waits for the next frame. If the game is paused, this returns after it resumes. */
+    suspend fun captureTouchScreen(): GrayImage? {
+        if (!_emulatorState.value.isRunning() || !emulatorManager.takeScreenshot()) return null
+        return withContext(Dispatchers.Default) {
+            val pixels = IntArray(PasswordEntryScreen.WIDTH * PasswordEntryScreen.HEIGHT)
+            // The touch screen comes after the top screen
+            screenshotFrameBufferProvider.frameBuffer().duplicate().order(ByteOrder.nativeOrder()).apply { position(pixels.size * Int.SIZE_BYTES) }.asIntBuffer().get(pixels)
+            GrayImage.fromArgb(PasswordEntryScreen.WIDTH, PasswordEntryScreen.HEIGHT, pixels)
         }
     }
 

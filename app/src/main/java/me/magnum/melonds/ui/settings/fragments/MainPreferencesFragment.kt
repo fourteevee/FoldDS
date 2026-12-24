@@ -1,9 +1,11 @@
 package me.magnum.melonds.ui.settings.fragments
 
+import android.content.Intent
 import android.os.Bundle
-import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.Preference
 import dagger.hilt.android.AndroidEntryPoint
 import me.magnum.melonds.R
+import me.magnum.melonds.foldds.online.OnlinePlayActivity
 import me.magnum.melonds.ui.settings.PreferenceFragmentTitleProvider
 
 @AndroidEntryPoint
@@ -13,5 +15,9 @@ class MainPreferencesFragment : BasePreferenceFragment(), PreferenceFragmentTitl
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.pref_main, rootKey)
+        findPreference<Preference>("online_play")?.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), OnlinePlayActivity::class.java))
+            true
+        }
     }
 }

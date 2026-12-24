@@ -282,9 +282,15 @@ class FoldConsole(
         }
     }
 
+    private val isTurnedBySystem get() = rotation == RotationSetting.Rotation.SYSTEM || !canTurn || activity.isInMultiWindowMode || isOnCoverDisplay()
+
+    /** How far the content is turned from the phone's upright position, for other screens that must look the same. Null if the system takes care of it. */
+    val turnOnPhone: Int?
+        get() = if (isTurnedBySystem) null else (quarterTurns + ContextCompat.getDisplayOrDefault(activity).rotation) % 4
+
     /** Must be called as soon as the display rotates, before anything is drawn. Otherwise the content is shown in the wrong direction for a moment. */
     fun updateTurn() {
-        val turns = if (rotation == RotationSetting.Rotation.SYSTEM || !canTurn || activity.isInMultiWindowMode || isOnCoverDisplay()) {
+        val turns = if (isTurnedBySystem) {
             0
         } else {
             turnSelector.select(ContextCompat.getDisplayOrDefault(activity).rotation)
@@ -327,6 +333,7 @@ class FoldConsole(
             PositionedLayoutComponent(geometry.select, LayoutComponent.BUTTON_SELECT),
             PositionedLayoutComponent(geometry.menu, LayoutComponent.BUTTON_PAUSE),
             PositionedLayoutComponent(geometry.fastForward, LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE),
+            PositionedLayoutComponent(geometry.scanPassword, LayoutComponent.BUTTON_SCAN_PASSWORD),
         )
         return base.copy(
             softInputBehaviour = SoftInputBehaviour.ALWAYS_VISIBLE,

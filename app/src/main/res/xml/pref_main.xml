@@ -44,6 +44,12 @@
             android:fragment="me.magnum.melonds.ui.settings.fragments.InputPreferencesFragment" />
 
     <Preference
+            android:key="online_play"
+            android:title="@string/online_play"
+            android:summary="@string/online_play_summary"
+            app:icon="@drawable/ic_online" />
+
+    <Preference
             android:title="@string/retroachievements"
             android:summary="@string/retroachievements_summary"
             app:icon="@drawable/ic_trophy"

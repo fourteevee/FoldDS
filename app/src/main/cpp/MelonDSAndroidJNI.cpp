@@ -78,6 +78,24 @@ Java_me_magnum_melonds_MelonEmulator_setupEmulator(JNIEnv* env, jobject thiz, jo
 }
 
 JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_setOnlineConnection(JNIEnv* env, jobject thiz, jobject onlineConnection)
+{
+    std::shared_ptr<_jobject> connection(env->NewGlobalRef(onlineConnection), [](jobject reference) {
+        jniEnvHandler->getCurrentThreadEnv()->DeleteGlobalRef(reference);
+    });
+    jmethodID getConfigurationMethod = env->GetMethodID(env->GetObjectClass(onlineConnection), "getConfiguration", "(I)[I");
+
+    MelonDSAndroid::setLanConfigurationProvider([connection, getConfigurationMethod](u32 gameCode) {
+        JNIEnv* env = jniEnvHandler->getCurrentThreadEnv();
+        jintArray configuration = (jintArray) env->CallObjectMethod(connection.get(), getConfigurationMethod, (jint) gameCode);
+        jint values[3] = {};
+        env->GetIntArrayRegion(configuration, 0, 3, values);
+        env->DeleteLocalRef(configuration);
+        return MelonDSAndroid::LanConfiguration { (u32) values[0], (u32) values[1], (u32) values[2] };
+    });
+}
+
+JNIEXPORT void JNICALL
 Java_me_magnum_melonds_MelonEmulator_setupCheats(JNIEnv* env, jobject thiz, jobjectArray cheats)
 {
     jsize cheatCount = env->GetArrayLength(cheats);
@@ -486,6 +504,25 @@ JNIEXPORT void JNICALL
 Java_me_magnum_melonds_MelonEmulator_onScreenRelease(JNIEnv* env, jobject thiz)
 {
     MelonDSAndroid::releaseScreen();
+}
+
+JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_tapScreen(JNIEnv* env, jobject thiz, jintArray coordinates, jint holdFrames, jint gapFrames)
+{
+    std::vector<jint> values(env->GetArrayLength(coordinates));
+    env->GetIntArrayRegion(coordinates, 0, values.size(), values.data());
+
+    std::vector<std::pair<u16, u16>> points;
+    for (size_t i = 0; i + 1 < values.size(); i += 2)
+        points.emplace_back(values[i], values[i + 1]);
+
+    MelonDSAndroid::tapScreen(std::move(points), holdFrames, gapFrames);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_me_magnum_melonds_MelonEmulator_isTappingScreen(JNIEnv* env, jobject thiz)
+{
+    return MelonDSAndroid::isTappingScreen();
 }
 
 JNIEXPORT void JNICALL

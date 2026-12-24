@@ -24,9 +24,10 @@ data class ConsoleGeometry(
     val select: Rect,
     val menu: Rect,
     val fastForward: Rect,
+    val scanPassword: Rect,
 ) {
 
-    val controls get() = listOf(dpad, faceButtons, shoulderL, shoulderR, start, select, menu, fastForward)
+    val controls get() = listOf(dpad, faceButtons, shoulderL, shoulderR, start, select, menu, fastForward, scanPassword)
 
     companion object {
         // Side strips are never narrower than this fraction of the width, otherwise the buttons become too small to use
@@ -85,17 +86,20 @@ data class ConsoleGeometry(
                     start = right(200, 184, 160, 116),
                     menu = left(24, 184, 160, 116),
                     fastForward = left(200, 184, 160, 116),
+                    scanPassword = left(112, 706, 160, 116),
                 )
+                // The lowest buttons end above the camera, which can be in either corner
                 ConsoleModel.LITE, ConsoleModel.DSI -> ConsoleGeometry(
                     width, height, safeCrease, topScreen, bottomScreen, leftSpeaker, rightSpeaker,
-                    dpad = left(14, 200, 356, 356),
-                    faceButtons = right(14, 200, 356, 356),
+                    dpad = left(14, 176, 356, 356),
+                    faceButtons = right(14, 176, 356, 356),
                     shoulderL = shoulderL,
                     shoulderR = shoulderR,
-                    start = right(40, 604, 304, 112),
-                    select = right(40, 728, 304, 112),
-                    menu = left(40, 604, 304, 112),
-                    fastForward = left(40, 728, 304, 112),
+                    start = right(40, 552, 304, 100),
+                    select = right(40, 660, 304, 100),
+                    menu = left(40, 552, 304, 100),
+                    fastForward = left(40, 660, 304, 100),
+                    scanPassword = left(40, 768, 304, 100),
                 )
             }
         }

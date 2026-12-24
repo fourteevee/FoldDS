@@ -6,6 +6,11 @@ December 2026 and covered by the same license, the [GPLv3](./LICENSE).
    The console turns by itself, even if the phone's auto-rotate is off.
 *  Folding the phone closes the lid of the emulated DS and shows the lid on the outer screen.
 *  The console can look like an original DS, a DS Lite or a DSi, in any color.
+*  Games with an online mode can meet other consoles, such as a real DS, on one of the replacement servers. Choose it in Settings > Online play, and set the same DNS address on
+   the other console. Games that only have local wireless multiplayer can't connect.
+*  The CODE button reads a Friend Rescue password of Pokémon Mystery Dungeon: Explorers of Sky from the camera or a photo, and types it into the game. It needs the North American
+   version. The password format comes from [pmd-sky-recomp](https://github.com/DarthMDev/pmd-sky-recomp) and the rules of the game's keyboard from
+   [pmd-sky](https://github.com/pret/pmd-sky).
 
 The code for all this is in `app/src/main/java/me/magnum/melonds/foldds`. Changes to the emulator core, which is a submodule, are in `patches`, and the build applies them.
 Build it with `./gradlew :app:assemblePlayStoreProdRelease`, or add `-Pabis=x86_64` to run it in the Android emulator.

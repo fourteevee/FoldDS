@@ -1,0 +1,22 @@
+diff --git a/src/net/libslirp/src/udp.c b/src/net/libslirp/src/udp.c
+index 2965b18..28c23f9 100644
+--- a/src/net/libslirp/src/udp.c
++++ b/src/net/libslirp/src/udp.c
+@@ -191,6 +191,17 @@ void udp_input(register struct mbuf *m, int iphlen)
+         so->so_laddr = ip->ip_src;
+         so->so_lport = uh->uh_sport;
+ 
++        /*
++         * FoldDS: online games tell each other their port, so try to use the
++         * same one. If it's taken, sendto() picks another one as usual
++         */
++        {
++            struct sockaddr_in same_port = { 0 };
++            same_port.sin_family = AF_INET;
++            same_port.sin_port = uh->uh_sport;
++            bind(so->s, (struct sockaddr *)&same_port, sizeof(same_port));
++        }
++
+         if ((so->so_iptos = udp_tos(so)) == 0)
+             so->so_iptos = ip->ip_tos;
+ 

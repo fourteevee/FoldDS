@@ -1,11 +1,13 @@
 #ifndef MELONDS_MELONDS_H
 #define MELONDS_MELONDS_H
 
+#include <functional>
 #include <list>
 #include <vector>
 #include "AndroidFileHandler.h"
 #include "AndroidCameraHandler.h"
 #include "Configuration.h"
+#include "LanDriver.h"
 #include "MelonEventMessenger.h"
 #include "RewindManager.h"
 #include "RomGbaSlotConfig.h"
@@ -35,6 +37,10 @@ namespace MelonDSAndroid {
     extern std::shared_ptr<MelonEventMessenger> eventMessenger;
 
     extern void setConfiguration(EmulatorConfiguration emulatorConfiguration);
+
+    /** Takes the game code as in the header of the game (little endian), or 0 if there's no game */
+    using LanConfigurationProvider = std::function<LanConfiguration(u32 gameCode)>;
+    extern void setLanConfigurationProvider(LanConfigurationProvider provider);
     extern void setup(AndroidCameraHandler* androidCameraHandler, std::shared_ptr<MelonEventMessenger> androidEventMessenger, u32* screenshotBufferPointer, int instanceId);
     extern void setCodeList(std::list<Cheat> cheats);
     extern void setupAchievements(std::list<RetroAchievements::RAAchievement> achievements, std::list<RetroAchievements::RALeaderboard> leaderboards, std::optional<std::string> richPresenceScript);
@@ -56,6 +62,8 @@ namespace MelonDSAndroid {
     extern int bootFirmware();
     extern void touchScreen(u16 x, u16 y);
     extern void releaseScreen();
+    extern void tapScreen(std::vector<std::pair<u16, u16>> points, int holdFrames, int gapFrames);
+    extern bool isTappingScreen();
     extern void pressKey(u32 key);
     extern void releaseKey(u32 key);
     extern void updateMotionData(float ax, float ay, float az, float rx, float ry, float rz);

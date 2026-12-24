@@ -15,7 +15,6 @@
 #include "MelonInstance.h"
 #include "NDS.h"
 #include "NDSCart.h"
-#include "net/Net_Slirp.h"
 #include "Platform.h"
 #include "SDCardArgsBuilder.h"
 
@@ -439,12 +438,53 @@ float MelonInstance::getMotionData(MotionQueryType type)
 
 void MelonInstance::touchScreen(u16 x, u16 y)
 {
-    nds->TouchScreen(x, y);
+    if (!isTappingScreen())
+        nds->TouchScreen(x, y);
 }
 
 void MelonInstance::releaseScreen()
 {
+    if (!isTappingScreen())
+        nds->ReleaseScreen();
+}
+
+void MelonInstance::tapScreen(std::vector<std::pair<u16, u16>> points, int holdFrames, int gapFrames)
+{
+    std::lock_guard lock(tapSequenceMutex);
+    tapSequence = TapSequence { std::move(points), holdFrames, gapFrames };
+}
+
+bool MelonInstance::isTappingScreen()
+{
+    std::lock_guard lock(tapSequenceMutex);
+    return tapSequence.has_value();
+}
+
+/** Returns false if there's nothing to tap */
+bool MelonInstance::applyNextTap()
+{
+    std::lock_guard lock(tapSequenceMutex);
+    if (!tapSequence)
+        return false;
+
+    // Every tap is preceded by its gap, so that the screen is not touched when it starts, and there's another gap at the end
+    int tapFrames = tapSequence->gapFrames + tapSequence->holdFrames;
+    size_t index = tapSequence->frame / tapFrames;
+    int tapFrame = tapSequence->frame % tapFrames;
+    tapSequence->frame++;
+
+    if (index < tapSequence->points.size() && tapFrame >= tapSequence->gapFrames)
+    {
+        auto [x, y] = tapSequence->points[index];
+        nds->TouchScreen(x, y);
+        return true;
+    }
+
     nds->ReleaseScreen();
+    if (index >= tapSequence->points.size() && tapFrame == tapSequence->gapFrames)
+        tapSequence.reset();
+
+    return true;
 }
 
 void MelonInstance::pressKey(u32 key)
@@ -471,7 +511,8 @@ void MelonInstance::releaseKey(u32 key)
  */
 void MelonInstance::applyInput()
 {
-    nds->SetKeyMask(inputMask);
+    // Buttons would interfere with the taps
+    nds->SetKeyMask(applyNextTap() ? 0xFFF : inputMask.load());
 
     // Opening the lid also triggers an interrupt, so it must only be done when it was closed
     bool isClosed = isLidClosed;
@@ -513,6 +554,12 @@ void MelonInstance::loadCheats(std::list<Cheat> cheats)
     }
 
     nds->AREngine.Cheats = codeList;
+}
+
+u32 MelonInstance::getGameCode()
+{
+    auto cart = nds->NDSCartSlot.GetCart();
+    return cart ? cart->GetHeader().GameCodeAsU32() : 0;
 }
 
 int MelonInstance::sendNetPacket(u8* data, int length)

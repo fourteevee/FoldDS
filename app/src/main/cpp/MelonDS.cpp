@@ -25,7 +25,7 @@
 #include "renderer/FrameQueue.h"
 #include "retroachievements/RetroAchievementsManager.h"
 #include "net/Net.h"
-#include "net/Net_Slirp.h"
+#include "LanDriver.h"
 #include <fstream>
 
 namespace MelonDSAndroid
@@ -37,6 +37,7 @@ namespace MelonDSAndroid
     std::shared_ptr<MelonEventMessenger> eventMessenger;
     std::shared_ptr<EmulatorConfiguration> currentConfiguration;
     std::shared_ptr<Net> net;
+    LanConfigurationProvider lanConfigurationProvider;
 
     std::shared_ptr<MelonInstance> instance;
 
@@ -53,9 +54,16 @@ namespace MelonDSAndroid
         internalFilesDir = currentConfiguration->internalFilesDir;
 
         net = std::make_shared<Net>();
-        net->SetDriver(std::make_unique<Net_Slirp>([](const u8* data, int len) {
+        net->SetDriver(std::make_unique<LanDriver>([](const u8* data, int len) {
             net->RXEnqueue(data, len);
+        }, [] {
+            return lanConfigurationProvider ? lanConfigurationProvider(instance ? instance->getGameCode() : 0) : LanConfiguration();
         }));
+    }
+
+    void setLanConfigurationProvider(LanConfigurationProvider provider)
+    {
+        lanConfigurationProvider = std::move(provider);
     }
 
     void setup(AndroidCameraHandler* androidCameraHandler, std::shared_ptr<MelonEventMessenger> androidEventMessenger, u32* screenshotBufferPointer, int instanceId)
@@ -176,6 +184,17 @@ namespace MelonDSAndroid
     {
         if (instance)
             instance->releaseScreen();
+    }
+
+    void tapScreen(std::vector<std::pair<u16, u16>> points, int holdFrames, int gapFrames)
+    {
+        if (instance)
+            instance->tapScreen(std::move(points), holdFrames, gapFrames);
+    }
+
+    bool isTappingScreen()
+    {
+        return instance && instance->isTappingScreen();
     }
 
     void pressKey(u32 key)

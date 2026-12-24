@@ -2,7 +2,11 @@
 #define MELONINSTANCE_H
 
 #include <atomic>
+#include <mutex>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 #include "Args.h"
 #include "Configuration.h"
 #include "NDS.h"
@@ -45,6 +49,8 @@ public:
     float getMotionData(MotionQueryType type);
     void touchScreen(u16 x, u16 y);
     void releaseScreen();
+    void tapScreen(std::vector<std::pair<u16, u16>> points, int holdFrames, int gapFrames);
+    bool isTappingScreen();
     void pressKey(u32 key);
     void releaseKey(u32 key);
     void syncRtcToSystem();
@@ -52,6 +58,8 @@ public:
     void setAudioOutputSkew(double skew);
     bool takeScreenshot();
     void loadCheats(std::list<Cheat> cheats);
+    /** The code in the header of the game (little endian), or 0 if there's no game */
+    u32 getGameCode();
     int sendNetPacket(u8* data, int length);
     int receiveNetPacket(u8* data);
 
@@ -82,6 +90,7 @@ private:
 
 private:
     void applyInput();
+    bool applyNextTap();
     int instanceId;
     int consoleType;
     NDS* nds;
@@ -96,6 +105,17 @@ private:
     // Changed by the UI thread. The console is told about them between frames
     std::atomic<u32> inputMask;
     std::atomic<bool> isLidClosed = false;
+
+    // Taps that are done by the emulator itself. Counting frames makes them equally reliable at any speed
+    struct TapSequence
+    {
+        std::vector<std::pair<u16, u16>> points;
+        int holdFrames;
+        int gapFrames;
+        int frame = 0;
+    };
+    std::mutex tapSequenceMutex;
+    std::optional<TapSequence> tapSequence;
 
     std::shared_ptr<EmulatorConfiguration> currentConfiguration;
     FrameQueue frameQueue;

@@ -8,6 +8,7 @@ import me.magnum.melonds.domain.model.Input
 import me.magnum.melonds.domain.model.retroachievements.RASimpleAchievement
 import me.magnum.melonds.domain.model.retroachievements.RASimpleLeaderboard
 import me.magnum.melonds.domain.model.retroachievements.RASimpleRuntimeAchievement
+import me.magnum.melonds.foldds.online.OnlineConnection
 import me.magnum.melonds.ui.emulator.render.FrameRenderCallback
 import me.magnum.melonds.ui.emulator.rewind.model.RewindSaveState
 import me.magnum.melonds.ui.emulator.rewind.model.RewindWindow
@@ -52,6 +53,8 @@ object MelonEmulator {
         dsiCameraSource: DSiCameraSource?,
         screenshotBuffer: ByteBuffer,
     )
+
+    external fun setOnlineConnection(onlineConnection: OnlineConnection)
 
     external fun setupCheats(cheats: Array<Cheat>)
 
@@ -116,6 +119,17 @@ object MelonEmulator {
 	external fun onScreenTouch(x: Int, y: Int)
 
 	external fun onScreenRelease()
+
+    /**
+     * Taps the touch screen many times while the game runs. Other touches and buttons are ignored until it's done.
+     *
+     * @param coordinates the X and Y of each tap, one after the other
+     * @param holdFrames how long each tap lasts
+     * @param gapFrames how long the screen isn't touched before each tap and after the last one
+     */
+    external fun tapScreen(coordinates: IntArray, holdFrames: Int, gapFrames: Int)
+
+    external fun isTappingScreen(): Boolean
 
 	fun onInputDown(input: Input) {
         onKeyPress(input.keyCode)

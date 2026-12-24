@@ -129,6 +129,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.camera2)
     implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     implementation(libs.androidx.cardview)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core)
