@@ -26,7 +26,11 @@ class MelonTouchHandler : IInputListener {
     }
 
     private fun handleHingePress() {
-        isLidClosed = !isLidClosed
+        setLidClosed(!isLidClosed)
+    }
+
+    fun setLidClosed(closed: Boolean) {
+        isLidClosed = closed
         if (isLidClosed) {
             MelonEmulator.onInputDown(Input.HINGE)
         } else {

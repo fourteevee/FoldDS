@@ -71,7 +71,6 @@ android {
     productFlavors {
         create("playStore") {
             dimension = "version"
-            versionNameSuffix = " PS"
         }
         create("gitHub") {
             dimension = "version"

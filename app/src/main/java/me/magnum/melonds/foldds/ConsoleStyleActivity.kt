@@ -62,7 +62,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import me.magnum.melonds.R
 import me.magnum.melonds.domain.model.Rect
@@ -79,11 +78,15 @@ class ConsoleStyleActivity : AppCompatActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(TRANSPARENT, TRANSPARENT))
         super.onCreate(savedInstanceState)
         setContent {
-            val skin by skinRepository.skin.collectAsStateWithLifecycle()
+            // Only changed from here. Collecting it from the repository would deliver each change late, while the sliders are already at the next one
+            var skin by remember { mutableStateOf(skinRepository.skin.value) }
             MelonTheme {
                 ConsoleStyleScreen(
                     skin = skin,
-                    onSkinChange = skinRepository::setSkin,
+                    onSkinChange = {
+                        skin = it
+                        skinRepository.setSkin(it)
+                    },
                     onBack = ::finish,
                 )
             }

@@ -43,12 +43,17 @@ class Migrator(private val context: Context, private val sharedPreferences: Shar
     }
 
     private fun getLastVersion(): Long {
-        // 6 is the version at which migrations started being supported
-        return sharedPreferences.getLong("last_version", 6)
+        return sharedPreferences.getLong("last_version", FIRST_DATA_VERSION)
     }
 
     private fun getCurrentVersion(): Long {
         val packageInfo = PackageManagerCompat.getPackageInfo(context.packageManager, context.packageName, 0)
-        return PackageInfoCompat.getLongVersionCode(packageInfo)
+        return PackageInfoCompat.getLongVersionCode(packageInfo) + FIRST_DATA_VERSION - 1
+    }
+
+    private companion object {
+        // FoldDS started counting its versions from 1 again, but its data was already in the format of melonDS 41. Migrations keep using melonDS' numbers, otherwise the old ones
+        // would run on data that doesn't need them once FoldDS reached the same version codes
+        const val FIRST_DATA_VERSION = 41L
     }
 }

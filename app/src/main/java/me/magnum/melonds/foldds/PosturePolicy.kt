@@ -26,10 +26,26 @@ object PosturePolicy {
         }
     }
 
+    /**
+     * Whether the app is on the outer display.
+     *
+     * @param density must not depend on the display size that the user picked in the system settings, otherwise a zoomed in inner display looks as small as an outer one
+     * @param creaseLength length of the last known crease. Null if there's none. It may still be the one of the previous display
+     */
+    fun isCoverDisplay(displayWidth: Int, displayHeight: Int, density: Float, windowWidth: Int, windowHeight: Int, creaseLength: Int?): Boolean {
+        if (minOf(displayWidth, displayHeight) / density >= MIN_INNER_DISPLAY_DP) return false
+        // The inner display of phones that fold into a square is as narrow as the one of a regular phone, but only inner displays have a crease that goes from side to side
+        return creaseLength != windowWidth && creaseLength != windowHeight
+    }
+
+    private const val MIN_INNER_DISPLAY_DP = 600
+
     /** Whether the system shrunk the window to the orientation that was requested instead of rotating the display. */
     fun isShrunk(windowWidth: Int, windowHeight: Int, displayWidth: Int, displayHeight: Int): Boolean {
         // While the display is rotating, one of the sizes may be from before the rotation and the other from after it
         val isRotating = windowWidth == displayHeight && windowHeight == displayWidth
-        return !isRotating && (windowWidth > windowHeight) != (displayWidth > displayHeight)
+        // Right after unfolding, the window may still have the size of the cover display, which is longer than the inner one
+        val fitsInDisplay = windowWidth <= displayWidth && windowHeight <= displayHeight
+        return !isRotating && fitsInDisplay && (windowWidth > windowHeight) != (displayWidth > displayHeight)
     }
 }

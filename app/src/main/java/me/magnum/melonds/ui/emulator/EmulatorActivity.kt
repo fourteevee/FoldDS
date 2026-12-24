@@ -1,6 +1,7 @@
 package me.magnum.melonds.ui.emulator
 
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
@@ -251,11 +252,12 @@ class EmulatorActivity : AppCompatActivity() {
         }
 
         override fun onQuickSave() {
-            viewModel.doQuickSave()
+            // Both resume the game when they finish
+            if (!foldConsole.mustGameStayPaused) viewModel.doQuickSave()
         }
 
         override fun onQuickLoad() {
-            viewModel.doQuickLoad()
+            if (!foldConsole.mustGameStayPaused) viewModel.doQuickLoad()
         }
 
         override fun onRewind() {
@@ -294,7 +296,8 @@ class EmulatorActivity : AppCompatActivity() {
 
     private val activeOverlays = EmulatorOverlayTracker(
         onOverlaysCleared = {
-            disableScreenTimeOut()
+            // While the lid is black, the screen must be able to turn off
+            if (!foldConsole.mustGameStayPaused) disableScreenTimeOut()
             presentation?.setPauseOverlayVisibility(false)
         },
         onOverlaysPresent = {
@@ -347,6 +350,8 @@ class EmulatorActivity : AppCompatActivity() {
             binding.viewLayoutControls.setPressedInputs(it)
         }
         foldConsole = FoldConsole(this, binding.viewConsoleShell, binding.viewLid, object : FoldConsole.Host {
+            override fun setConsoleLidClosed(closed: Boolean) = melonTouchHandler.setLidClosed(closed)
+
             override fun pauseGame() = viewModel.pauseEmulator(false)
 
             override fun resumeGame() = viewModel.resumeEmulator()
@@ -355,6 +360,8 @@ class EmulatorActivity : AppCompatActivity() {
 
             override fun closeDialogs() {
                 dismissibleDialog?.cancel()
+                if (showAchievementList.value) closeAchievementList()
+                if (showPendingSubmissionsDialog.value) closePendingSubmissionsDialog()
             }
 
             override fun onConsoleChanged() {
@@ -418,11 +425,7 @@ class EmulatorActivity : AppCompatActivity() {
                 if (showAchievementList.value) {
                     AchievementListDialog(
                         viewModel = achievementsViewModel,
-                        onDismiss = {
-                            activeOverlays.removeActiveOverlay(EmulatorOverlay.ACHIEVEMENTS_DIALOG)
-                            viewModel.resumeEmulator()
-                            showAchievementList.value = false
-                        }
+                        onDismiss = ::closeAchievementList,
                     )
                 }
 
@@ -430,11 +433,7 @@ class EmulatorActivity : AppCompatActivity() {
                     PendingSubmissionsDialog(
                         pendingSubmissionsSummaryFlow = viewModel.pendingSubmissionsSummary,
                         onExit = { viewModel.exitEmulator(force = true) },
-                        onCancel = {
-                            activeOverlays.removeActiveOverlay(EmulatorOverlay.PENDING_SUBMISSION_CONFIRM_EXIT)
-                            viewModel.resumeEmulator()
-                            showPendingSubmissionsDialog.value = false
-                        }
+                        onCancel = ::closePendingSubmissionsDialog,
                     )
                 }
             }
@@ -752,7 +751,7 @@ class EmulatorActivity : AppCompatActivity() {
             viewModel.pauseEmulator(false)
 
             activeOverlays.addActiveOverlay(EmulatorOverlay.SWITCH_NEW_ROM_DIALOG)
-            AlertDialog.Builder(this)
+            dismissibleDialog = AlertDialog.Builder(this)
                     .setTitle(getString(R.string.title_emulator_running))
                     .setMessage(getString(R.string.message_stop_emulation))
                     .setPositiveButton(R.string.ok) { _, _ ->
@@ -763,10 +762,11 @@ class EmulatorActivity : AppCompatActivity() {
                         dialog.cancel()
                     }
                     .setOnDismissListener {
+                        onDismissibleDialogClosed(it)
                         activeOverlays.removeActiveOverlay(EmulatorOverlay.SWITCH_NEW_ROM_DIALOG)
                     }
                     .setOnCancelListener {
-                        viewModel.resumeEmulator()
+                        resumeEmulatorIfOpen()
                     }
                     .show()
         }
@@ -784,9 +784,12 @@ class EmulatorActivity : AppCompatActivity() {
         }
     }
 
-    /** Resumes the game unless the phone is folded, in which case it resumes when it's opened again. */
+    /**
+     * Resumes the game unless the phone is folded, in which case it resumes when it's opened again. Does nothing if the activity isn't resumed, because [onResume] takes care of it.
+     * Folding the phone closes the open dialogs, and that can happen when the screen is already locked.
+     */
     private fun resumeEmulatorIfOpen() {
-        if (!foldConsole.mustGameStayPaused) {
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !foldConsole.mustGameStayPaused) {
             viewModel.resumeEmulator()
         }
     }
@@ -930,7 +933,18 @@ class EmulatorActivity : AppCompatActivity() {
         viewModel.pauseEmulator(true)
     }
 
+    /** Dialogs report that they were closed with a delay. By then, the next one may be open already. */
+    private fun onDismissibleDialogClosed(dialog: DialogInterface) {
+        if (dismissibleDialog === dialog) dismissibleDialog = null
+    }
+
     private fun showPauseMenu(pauseMenu: PauseMenu) {
+        if (foldConsole.isLidClosed) {
+            // The menu would be shown on top of the lid
+            resumeEmulatorIfOpen()
+            return
+        }
+
         val menuOptions = pauseMenu.options.filter { it != RomPauseMenuOption.RESOLUTION || resolutionSetting.isAvailable }
         val options = Array(menuOptions.size) {
             getPauseMenuOptionText(menuOptions[it])
@@ -943,7 +957,7 @@ class EmulatorActivity : AppCompatActivity() {
                     when (val selectedOption = menuOptions[which]) {
                         RomPauseMenuOption.FAST_FORWARD -> {
                             frontendInputHandler.onFastForwardPressed()
-                            viewModel.resumeEmulator()
+                            resumeEmulatorIfOpen()
                         }
                         RomPauseMenuOption.RESOLUTION -> showResolutionDialog()
                         RomPauseMenuOption.CONSOLE_STYLE -> consoleStyleLauncher.launch(Intent(this, ConsoleStyleActivity::class.java))
@@ -951,11 +965,11 @@ class EmulatorActivity : AppCompatActivity() {
                     }
                 }
                 .setOnDismissListener {
-                    dismissibleDialog = null
+                    onDismissibleDialogClosed(it)
                     activeOverlays.removeActiveOverlay(EmulatorOverlay.PAUSE_MENU)
                 }
                 .setOnCancelListener {
-                    viewModel.resumeEmulator()
+                    resumeEmulatorIfOpen()
                 }
                 .show()
     }
@@ -982,11 +996,11 @@ class EmulatorActivity : AppCompatActivity() {
                 dialog.cancel()
             }
             .setOnDismissListener {
-                dismissibleDialog = null
+                onDismissibleDialogClosed(it)
                 activeOverlays.removeActiveOverlay(EmulatorOverlay.RESOLUTION_DIALOG)
             }
             .setOnCancelListener {
-                viewModel.resumeEmulator()
+                resumeEmulatorIfOpen()
             }
             .show()
     }
@@ -1052,11 +1066,11 @@ class EmulatorActivity : AppCompatActivity() {
                 _dialog.cancel()
             }
             .setOnDismissListener {
-                dismissibleDialog = null
+                onDismissibleDialogClosed(it)
                 activeOverlays.removeActiveOverlay(EmulatorOverlay.SAVE_STATES_DIALOG)
             }
             .setOnCancelListener {
-                viewModel.resumeEmulator()
+                resumeEmulatorIfOpen()
             }
             .show()
         dismissibleDialog = dialog
@@ -1110,7 +1124,19 @@ class EmulatorActivity : AppCompatActivity() {
     private fun closeRewindWindow() {
         activeOverlays.removeActiveOverlay(EmulatorOverlay.REWIND_WINDOW)
         rewindWindowState.value = RewindWindowState.Hidden
-        viewModel.resumeEmulator()
+        resumeEmulatorIfOpen()
+    }
+
+    private fun closeAchievementList() {
+        activeOverlays.removeActiveOverlay(EmulatorOverlay.ACHIEVEMENTS_DIALOG)
+        resumeEmulatorIfOpen()
+        showAchievementList.value = false
+    }
+
+    private fun closePendingSubmissionsDialog() {
+        activeOverlays.removeActiveOverlay(EmulatorOverlay.PENDING_SUBMISSION_CONFIRM_EXIT)
+        resumeEmulatorIfOpen()
+        showPendingSubmissionsDialog.value = false
     }
 
     private fun showLoadingState() {

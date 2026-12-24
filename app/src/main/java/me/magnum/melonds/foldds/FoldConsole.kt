@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.DisplayMetrics
 import android.util.Size
 import android.view.Surface
 import android.view.WindowManager
@@ -20,8 +21,6 @@ import androidx.core.view.isVisible
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowLayoutInfo
 import androidx.window.layout.WindowMetricsCalculator
-import me.magnum.melonds.MelonEmulator
-import me.magnum.melonds.domain.model.Input
 import me.magnum.melonds.domain.model.input.SoftInputBehaviour
 import me.magnum.melonds.domain.model.layout.LayoutComponent
 import me.magnum.melonds.domain.model.layout.PositionedLayoutComponent
@@ -39,6 +38,8 @@ class FoldConsole(
 ) : SensorEventListener {
 
     interface Host {
+        /** Sets the state of the emulated lid switch. */
+        fun setConsoleLidClosed(closed: Boolean)
         fun pauseGame()
         fun resumeGame()
         fun hasOpenDialogs(): Boolean
@@ -70,9 +71,7 @@ class FoldConsole(
 
     private val lidController = LidController(
         host = object : LidController.Host {
-            override fun setConsoleLidClosed(closed: Boolean) {
-                if (closed) MelonEmulator.onInputDown(Input.HINGE) else MelonEmulator.onInputUp(Input.HINGE)
-            }
+            override fun setConsoleLidClosed(closed: Boolean) = this@FoldConsole.host.setConsoleLidClosed(closed)
 
             override fun showLid() {
                 updateLidArtwork()
@@ -179,9 +178,15 @@ class FoldConsole(
 
     fun onWindowLayoutChanged(layoutInfo: WindowLayoutInfo) {
         if (!isSupported) return
-        crease = layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+        val oldCrease = crease
+        val newCrease = layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+        crease = newCrease
+        if (lidDetector.onDisplayChanged(isOnCoverDisplay())) onLidMoved()
         updateOrientation()
-        host.onConsoleChanged()
+        // Bending the phone also gets here. Creating the layout again releases every button, so only do it if the crease moved
+        if (oldCrease?.bounds != newCrease?.bounds || oldCrease?.orientation != newCrease?.orientation) {
+            host.onConsoleChanged()
+        }
     }
 
     private fun onLidMoved() {
@@ -201,7 +206,15 @@ class FoldConsole(
 
     private fun isOnCoverDisplay(): Boolean {
         val size = getDisplaySize()
-        return minOf(size.width, size.height) / activity.resources.displayMetrics.density < 600
+        val window = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(activity).bounds
+        return PosturePolicy.isCoverDisplay(
+            displayWidth = size.width,
+            displayHeight = size.height,
+            density = DisplayMetrics.DENSITY_DEVICE_STABLE / DisplayMetrics.DENSITY_DEFAULT.toFloat(),
+            windowWidth = window.width(),
+            windowHeight = window.height(),
+            creaseLength = crease?.bounds?.let { maxOf(it.width(), it.height()) },
+        )
     }
 
     private fun updateOrientation() {

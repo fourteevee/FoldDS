@@ -228,10 +228,28 @@ class PosturePolicyTest {
     }
 
     @Test
+    fun `tells the inner display apart from the cover`() {
+        // Pixel 10 Pro Fold. The crease may still be the one of the previous display
+        assertFalse(PosturePolicy.isCoverDisplay(2076, 2152, 2.4375f, 2076, 2152, creaseLength = null))
+        assertTrue(PosturePolicy.isCoverDisplay(1080, 2364, 2.4375f, 1080, 2364, creaseLength = null))
+        assertTrue(PosturePolicy.isCoverDisplay(1080, 2364, 2.4375f, 1080, 2364, creaseLength = 2152))
+    }
+
+    @Test
+    fun `inner display of a flip phone is not a cover`() {
+        assertFalse(PosturePolicy.isCoverDisplay(1080, 2640, 2.625f, 1080, 2640, creaseLength = 1080))
+        // Right after rotating, before the new crease is known
+        assertFalse(PosturePolicy.isCoverDisplay(2640, 1080, 2.625f, 2640, 1080, creaseLength = 1080))
+        assertTrue(PosturePolicy.isCoverDisplay(720, 748, 2.625f, 720, 748, creaseLength = 1080))
+    }
+
+    @Test
     fun `detects windows that were shrunk instead of rotated`() {
         assertEquals(true, PosturePolicy.isShrunk(2076, 1384, 2076, 2152))
         assertEquals(false, PosturePolicy.isShrunk(2076, 2152, 2076, 2152))
         assertEquals(false, PosturePolicy.isShrunk(2152, 2076, 2152, 2076))
+        // Just unfolded, with the window still in the size of the cover display
+        assertEquals(false, PosturePolicy.isShrunk(2364, 1080, 2076, 2152))
         // In the middle of a rotation
         assertEquals(false, PosturePolicy.isShrunk(2152, 2076, 2076, 2152))
     }
