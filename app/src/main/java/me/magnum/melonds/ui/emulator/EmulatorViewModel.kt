@@ -453,6 +453,9 @@ class EmulatorViewModel @Inject constructor(
                         }
                     }
                     RomPauseMenuOption.VIEW_ACHIEVEMENTS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowAchievementList)
+                    RomPauseMenuOption.FAST_FORWARD,
+                    RomPauseMenuOption.RESOLUTION,
+                    RomPauseMenuOption.CONSOLE_STYLE -> { /* Handled by the activity */ }
                     RomPauseMenuOption.RESET -> resetEmulator()
                     RomPauseMenuOption.EXIT -> exitEmulator(force = false)
                 }

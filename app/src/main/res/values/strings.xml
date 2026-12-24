@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">melonDS</string>
+    <string name="app_name">FoldDS</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -657,4 +657,21 @@
     <string name="multiplayer_error_discovery_failed">Discovery failed</string>
     <string name="multiplayer_error_lan_init_failed">Failed to initialize LAN session</string>
     <string name="multiplayer_error_permission_denied">Required permissions not granted</string>
+
+    <!-- FoldDS -->
+    <string name="console_style">Console style</string>
+    <string name="fast_forward_turn_on">Turn fast-forward on</string>
+    <string name="fast_forward_turn_off">Turn fast-forward off</string>
+    <string name="resolution">3D resolution</string>
+    <string name="resolution_option">3D resolution: %1$s</string>
+    <string name="resolution_original">Original</string>
+    <string name="resolution_multiplier">%1$dx sharper</string>
+    <string name="action_boot_ds_menu">Start the DS menu</string>
+    <string name="style_model">Model</string>
+    <string name="style_colors">Colors</string>
+    <string name="style_custom_color">Custom color</string>
+    <string name="style_interior">Inside</string>
+    <string name="style_hue">Hue</string>
+    <string name="style_saturation">Saturation</string>
+    <string name="style_brightness">Brightness</string>
 </resources>

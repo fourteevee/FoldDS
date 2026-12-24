@@ -44,7 +44,7 @@ class RetroAchievementsSubmissionWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentTitle(applicationContext.getString(R.string.submitting_achievements))
             .setColor(ContextCompat.getColor(applicationContext, R.color.melonMain))
-            .setSmallIcon(R.drawable.ic_melon_small)
+            .setSmallIcon(R.drawable.ic_foldds_small)
             .build()
 
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

@@ -9,6 +9,7 @@ import me.magnum.melonds.common.vibration.TouchVibrator
 import me.magnum.melonds.domain.model.Input
 import me.magnum.melonds.domain.model.input.SoftInputBehaviour
 import me.magnum.melonds.domain.model.layout.LayoutComponent
+import me.magnum.melonds.foldds.ConsoleControlView
 import me.magnum.melonds.ui.common.LayoutView
 import me.magnum.melonds.ui.emulator.input.ButtonsInputHandler
 import me.magnum.melonds.ui.emulator.input.DpadInputHandler
@@ -66,8 +67,16 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
     }
 
     fun setLayoutComponentToggleState(layoutComponent: LayoutComponent, isEnabled: Boolean) {
-        val toggleableImageView = getLayoutComponentView(layoutComponent)?.view as? ToggleableImageView ?: return
-        toggleableImageView.setToggleState(isEnabled)
+        when (val view = getLayoutComponentView(layoutComponent)?.view) {
+            is ToggleableImageView -> view.setToggleState(isEnabled)
+            is ConsoleControlView -> view.setToggleState(isEnabled)
+        }
+    }
+
+    fun setPressedInputs(inputs: Set<Input>) {
+        getLayoutComponentViews().forEach {
+            (it.view as? ConsoleControlView)?.pressedInputs = inputs
+        }
     }
 
     fun instantiateLayout(runtimeLayout: RuntimeInputLayoutConfiguration, layoutTarget: LayoutTarget) {

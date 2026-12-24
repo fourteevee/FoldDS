@@ -14,6 +14,12 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"/>
 
+    <me.magnum.melonds.foldds.ConsoleShellView
+            android:id="@+id/view_console_shell"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
     <me.magnum.melonds.ui.emulator.RuntimeLayoutView
             android:id="@+id/view_layout_controls"
             android:layout_width="match_parent"
@@ -44,5 +50,12 @@
             android:id="@+id/layout_compose"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
+
+    <!-- Must be the last one, to hide everything else -->
+    <me.magnum.melonds.foldds.LidView
+            android:id="@+id/view_lid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

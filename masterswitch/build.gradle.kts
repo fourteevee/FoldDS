@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.smp.masterswitchpreference"
-    compileSdk = AppConfig.compileSdkVersion
+    compileSdk {
+        version = release(AppConfig.compileSdkVersion) {
+            minorApiLevel = AppConfig.compileSdkMinorVersion
+        }
+    }
 
     defaultConfig {
         minSdk = AppConfig.minSdkVersion

@@ -12,6 +12,7 @@ class SingleButtonInputHandler(inputListener: IInputListener, private val input:
                 inputListener.onKeyPress(input)
                 performHapticFeedback(v, HapticFeedbackType.KEY_PRESS)
             }
+            MotionEvent.ACTION_CANCEL -> inputListener.onKeyReleased(input)
             MotionEvent.ACTION_UP -> {
                 inputListener.onKeyReleased(input)
                 performHapticFeedback(v, HapticFeedbackType.KEY_RELEASE)

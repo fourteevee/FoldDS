@@ -11,27 +11,27 @@ val uncheckedThumbColor: Color @Composable get() = colorResource(id = R.color.sw
 val gameMasteryColor: Color get() = Color(0xFFFFD700)
 
 val LightMelonColors @Composable get() = lightColors(
-    primary = Color(0xFFF44336),          // R.color.colorPrimary
-    primaryVariant = Color(0xFFD32F2F),   // R.color.colorPrimaryDark
-    secondary = Color(0xFF5C913B),        // R.color.colorAccent
-    secondaryVariant = Color(0xFF5C913B), // R.color.colorAccent
+    primary = Color(0xFFF7E9A8),          // R.color.colorPrimary
+    primaryVariant = Color(0xFFEBD98A),   // R.color.colorPrimaryDark
+    secondary = Color(0xFF3F7C89),        // R.color.colorAccent
+    secondaryVariant = Color(0xFF3F7C89), // R.color.colorAccent
     background = Color(0xFFFFFFFF),       // R.color.colorBackground
     surface = Color(0xFFFAFAFA),          // R.color.colorSurface
-    onPrimary = Color(0xFFFFFFFF),        // R.color.colorOnSecondary
+    onPrimary = Color(0xFF264A52),        // R.color.colorOnPrimary
     onSecondary = Color(0xFFFFFFFF),      // R.color.colorOnSecondary
     onSurface = Color(0xFF222222),        // R.color.textColorPrimary
     onBackground = Color(0xFF767676),     // R.color.textColorSecondary
 )
 
 val DarkMelonColors @Composable get() = darkColors(
-    primary = Color(0xFF333333),          // R.color.colorPrimary,
-    primaryVariant = Color(0xFF222222),   // R.color.colorPrimaryDark,
-    secondary = Color(0xFFF44336),        // R.color.colorAccent,
-    secondaryVariant = Color(0xFFF44336), // R.color.colorAccent,
+    primary = Color(0xFFF7E9A8),          // R.color.colorPrimary,
+    primaryVariant = Color(0xFFEBD98A),   // R.color.colorPrimaryDark,
+    secondary = Color(0xFF9CCBD3),        // R.color.colorAccent,
+    secondaryVariant = Color(0xFF9CCBD3), // R.color.colorAccent,
     background = Color(0xFF000000),       // R.color.colorBackground,
     surface = Color(0xFF303030),          // R.color.colorSurface,
-    onPrimary = Color(0xFFFFFFFF),        // R.color.colorOnSecondary,
-    onSecondary = Color(0xFFFFFFFF),      // R.color.colorOnSecondary,
+    onPrimary = Color(0xFF264A52),        // R.color.colorOnPrimary,
+    onSecondary = Color(0xFF17343A),      // R.color.colorOnSecondary,
     onSurface = Color(0xFFFFFFFF),        // R.color.textColorPrimary,
     onBackground = Color(0xFFC1C1C1),     // R.color.textColorSecondary,
 )

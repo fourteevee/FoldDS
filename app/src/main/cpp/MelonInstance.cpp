@@ -666,6 +666,15 @@ void MelonInstance::updateRenderer()
                 break;
             default: __builtin_unreachable();
         }
+
+        if (newRenderer != Renderer::Software && !nds->GPU.GetRenderer3D().Accelerated)
+        {
+            // The device's GPU doesn't support the renderer. The GPU has already switched to the software renderer, so it must be treated as such from now on
+            Platform::Log(Platform::LogLevel::Error, "Failed to create 3D renderer %d. Using the software renderer instead\n", static_cast<int>(newRenderer));
+            glDisable(GL_DEPTH_TEST);
+            glDisable(GL_STENCIL_TEST);
+            newRenderer = Renderer::Software;
+        }
         currentRenderer = newRenderer;
     }
 
@@ -673,8 +682,10 @@ void MelonInstance::updateRenderer()
     {
         case Renderer::Software:
         {
-            auto softwareRenderSettings = static_cast<SoftwareRenderSettings&>(*currentConfiguration->renderSettings);
-            static_cast<SoftRenderer&>(nds->GPU.GetRenderer3D()).SetThreaded(softwareRenderSettings.threadedRendering, nds->GPU);
+            // When the selected renderer isn't supported, the settings are the ones of that renderer
+            bool isFallback = currentConfiguration->renderer != Renderer::Software;
+            bool isThreaded = isFallback || static_cast<SoftwareRenderSettings&>(*currentConfiguration->renderSettings).threadedRendering;
+            static_cast<SoftRenderer&>(nds->GPU.GetRenderer3D()).SetThreaded(isThreaded, nds->GPU);
             break;
         }
         case Renderer::OpenGl:

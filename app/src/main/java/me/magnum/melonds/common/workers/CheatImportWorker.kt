@@ -120,7 +120,7 @@ class CheatImportWorker @AssistedInject constructor(
                 .setSubText(applicationContext.getString(R.string.importing_cheats))
                 .setContentTitle(gameName ?: "")
                 .setColor(ContextCompat.getColor(applicationContext, R.color.melonMain))
-                .setSmallIcon(R.drawable.ic_melon_small)
+                .setSmallIcon(R.drawable.ic_foldds_small)
                 .setProgress(100, progress, indeterminate)
                 .build()
 

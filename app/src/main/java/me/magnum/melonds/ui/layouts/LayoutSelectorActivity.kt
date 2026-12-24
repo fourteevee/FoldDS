@@ -27,7 +27,7 @@ class LayoutSelectorActivity : AppCompatActivity() {
     private val viewModel by viewModels<LayoutSelectorViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         setContent {
             MelonTheme {

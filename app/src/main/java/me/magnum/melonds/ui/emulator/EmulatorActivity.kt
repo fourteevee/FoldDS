@@ -72,6 +72,12 @@ import me.magnum.melonds.impl.layout.DeviceLayoutDisplayMapper
 import me.magnum.melonds.impl.layout.SecondaryDisplaySelector
 import me.magnum.melonds.impl.system.AppForegroundStateObserver
 import me.magnum.melonds.parcelables.RomInfoParcelable
+import me.magnum.melonds.foldds.ConsoleComponentViewBuilderFactory
+import me.magnum.melonds.foldds.ConsoleSkinRepository
+import me.magnum.melonds.foldds.ConsoleStyleActivity
+import me.magnum.melonds.foldds.FoldConsole
+import me.magnum.melonds.foldds.PressTracker
+import me.magnum.melonds.foldds.ResolutionSetting
 import me.magnum.melonds.parcelables.RomParcelable
 import me.magnum.melonds.ui.cheats.CheatsActivity
 import me.magnum.melonds.ui.common.rom.EmulatorLaunchValidatorDelegate
@@ -98,6 +104,7 @@ import me.magnum.melonds.ui.emulator.render.ChoreographerFrameRendererFactory
 import me.magnum.melonds.ui.emulator.render.ExternalPresentation
 import me.magnum.melonds.ui.emulator.render.FrameRenderCoordinator
 import me.magnum.melonds.ui.emulator.rewind.model.RewindWindow
+import me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption
 import me.magnum.melonds.ui.emulator.rom.SaveStateAdapter
 import me.magnum.melonds.ui.emulator.ui.AchievementListDialog
 import me.magnum.melonds.ui.emulator.ui.AchievementUpdatesUi
@@ -163,6 +170,17 @@ class EmulatorActivity : AppCompatActivity() {
 
     @Inject
     lateinit var appForegroundStateObserver: AppForegroundStateObserver
+
+    @Inject
+    lateinit var consoleSkinRepository: ConsoleSkinRepository
+
+    @Inject
+    lateinit var resolutionSetting: ResolutionSetting
+
+    private lateinit var foldConsole: FoldConsole
+    private lateinit var pressTracker: PressTracker
+    // The dialog that is currently open, if it's one that can be closed when the phone is folded
+    private var dismissibleDialog: AlertDialog? = null
 
     private var presentation: ExternalPresentation? = null
 
@@ -248,11 +266,14 @@ class EmulatorActivity : AppCompatActivity() {
         viewModel.onSettingsChanged()
         setupSustainedPerformanceMode()
         setupFpsCounter()
-        viewModel.resumeEmulator()
+        resumeEmulatorIfOpen()
     }
     private val cheatsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.onCheatsChanged()
-        viewModel.resumeEmulator()
+        resumeEmulatorIfOpen()
+    }
+    private val consoleStyleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        resumeEmulatorIfOpen()
     }
     private val permissionRequestLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         lifecycleScope.launch {
@@ -322,6 +343,24 @@ class EmulatorActivity : AppCompatActivity() {
         frameRenderCoordinator = FrameRenderCoordinator()
         choreographerFrameRenderer = ChoreographerFrameRendererFactory.createFrameRenderer(frameRenderCoordinator)
         melonTouchHandler = MelonTouchHandler()
+        pressTracker = PressTracker(melonTouchHandler) {
+            binding.viewLayoutControls.setPressedInputs(it)
+        }
+        foldConsole = FoldConsole(this, binding.viewConsoleShell, binding.viewLid, object : FoldConsole.Host {
+            override fun pauseGame() = viewModel.pauseEmulator(false)
+
+            override fun resumeGame() = viewModel.resumeEmulator()
+
+            override fun hasOpenDialogs() = activeOverlays.hasActiveOverlays()
+
+            override fun closeDialogs() {
+                dismissibleDialog?.cancel()
+            }
+
+            override fun onConsoleChanged() {
+                setupSoftInput(viewModel.runtimeLayout.value)
+            }
+        })
         mainScreenRenderer = DSRenderer(this)
         binding.surfaceMain.apply {
             setRenderer(mainScreenRenderer)
@@ -331,7 +370,7 @@ class EmulatorActivity : AppCompatActivity() {
         binding.viewLayoutControls.setLayoutComponentViewBuilderFactory(RuntimeLayoutComponentViewBuilderFactory())
         binding.viewLayoutControls.apply {
             setFrontendInputHandler(frontendInputHandler)
-            setSystemInputHandler(melonTouchHandler)
+            setSystemInputHandler(pressTracker)
         }
 
         val layoutChangeListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -344,6 +383,10 @@ class EmulatorActivity : AppCompatActivity() {
             if (newWidth != oldWith || newHeight != oldHeight) {
                 updateRendererScreenAreas()
                 viewModel.setUiSize(newWidth, newHeight)
+                if (foldConsole.isSupported) {
+                    // The regular layout may be the same for both sizes, but the console never is. Views can't be replaced in the middle of a layout pass
+                    handler.post { setupSoftInput(viewModel.runtimeLayout.value) }
+                }
             }
         }
         binding.viewLayoutControls.addOnLayoutChangeListener(layoutChangeListener)
@@ -409,6 +452,13 @@ class EmulatorActivity : AppCompatActivity() {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.runtimeLayout.collectLatest {
                     setupSoftInput(it)
+                }
+            }
+        }
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                consoleSkinRepository.skin.collect {
+                    foldConsole.skin = it
                 }
             }
         }
@@ -542,6 +592,7 @@ class EmulatorActivity : AppCompatActivity() {
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 viewModel.emulatorState.collectLatest {
+                    foldConsole.onGameLoaded(it.isRunning())
                     when (it) {
                         is EmulatorState.Uninitialized -> {
                             binding.viewLayoutControls.isInvisible = true
@@ -596,6 +647,7 @@ class EmulatorActivity : AppCompatActivity() {
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 WindowInfoTracker.getOrCreate(this@EmulatorActivity).windowLayoutInfo(this@EmulatorActivity).collect {
+                    foldConsole.onWindowLayoutChanged(it)
                     val folds = it.displayFeatures.mapNotNull {
                         if (it is FoldingFeature) {
                             ScreenFold(
@@ -624,6 +676,7 @@ class EmulatorActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         updateDisplays()
+        foldConsole.onStart()
         getSystemService<DisplayManager>()?.registerDisplayListener(displayListener, null)
         getSystemService<InputManager>()?.registerInputDeviceListener(connectedControllerManager, null)
         connectedControllerManager.startTrackingControllers()
@@ -723,9 +776,17 @@ class EmulatorActivity : AppCompatActivity() {
         super.onResume()
         choreographerFrameRenderer.startRendering()
         emulatorMotionManager.resume()
+        foldConsole.onResume()
 
-        if (!activeOverlays.hasActiveOverlays()) {
+        if (!activeOverlays.hasActiveOverlays() && !foldConsole.mustGameStayPaused) {
             disableScreenTimeOut()
+            viewModel.resumeEmulator()
+        }
+    }
+
+    /** Resumes the game unless the phone is folded, in which case it resumes when it's opened again. */
+    private fun resumeEmulatorIfOpen() {
+        if (!foldConsole.mustGameStayPaused) {
             viewModel.resumeEmulator()
         }
     }
@@ -794,10 +855,20 @@ class EmulatorActivity : AppCompatActivity() {
     }
 
     private fun setupSoftInput(layoutConfiguration: RuntimeInputLayoutConfiguration?) {
+        pressTracker.releaseAll()
         if (layoutConfiguration != null) {
-            setLayoutOrientation(layoutConfiguration.layoutOrientation)
+            if (!foldConsole.isSupported) {
+                setLayoutOrientation(layoutConfiguration.layoutOrientation)
+            }
             with(binding.viewLayoutControls) {
-                instantiateLayout(layoutConfiguration, LayoutTarget.MAIN_SCREEN)
+                val consoleLayout = foldConsole.buildLayout(layoutConfiguration, width, height)
+                if (consoleLayout != null) {
+                    setLayoutComponentViewBuilderFactory(ConsoleComponentViewBuilderFactory(foldConsole.skin))
+                    instantiateLayout(consoleLayout, LayoutTarget.MAIN_SCREEN)
+                } else {
+                    setLayoutComponentViewBuilderFactory(RuntimeLayoutComponentViewBuilderFactory())
+                    instantiateLayout(layoutConfiguration, LayoutTarget.MAIN_SCREEN)
+                }
                 setLayoutComponentToggleState(LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE, frontendInputHandler.fastForwardEnabled)
                 setLayoutComponentToggleState(LayoutComponent.BUTTON_MICROPHONE_TOGGLE, frontendInputHandler.microphoneEnabled)
             }
@@ -841,11 +912,13 @@ class EmulatorActivity : AppCompatActivity() {
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val touchScreenArea = bottomView?.getRect()?.let {
-                val rect = android.graphics.Rect(it.x, it.y, it.right, it.bottom)
-                listOf(rect)
+            val exclusionArea = if (binding.viewConsoleShell.isVisible) {
+                // The console's buttons are at the edges, where sliding a thumb would be taken for a back gesture
+                android.graphics.Rect(0, 0, binding.viewLayoutControls.width, binding.viewLayoutControls.height)
+            } else {
+                bottomView?.getRect()?.let { android.graphics.Rect(it.x, it.y, it.right, it.bottom) }
             }
-            window?.systemGestureExclusionRects = touchScreenArea.orEmpty()
+            window?.systemGestureExclusionRects = listOfNotNull(exclusionArea)
         }
     }
 
@@ -858,24 +931,64 @@ class EmulatorActivity : AppCompatActivity() {
     }
 
     private fun showPauseMenu(pauseMenu: PauseMenu) {
-        val options = Array(pauseMenu.options.size) {
-            getString(pauseMenu.options[it].textResource)
+        val menuOptions = pauseMenu.options.filter { it != RomPauseMenuOption.RESOLUTION || resolutionSetting.isAvailable }
+        val options = Array(menuOptions.size) {
+            getPauseMenuOptionText(menuOptions[it])
         }
 
         activeOverlays.addActiveOverlay(EmulatorOverlay.PAUSE_MENU)
-        AlertDialog.Builder(this)
+        dismissibleDialog = AlertDialog.Builder(this)
                 .setTitle(R.string.pause)
                 .setItems(options) { _, which ->
-                    val selectedOption = pauseMenu.options[which]
-                    viewModel.onPauseMenuOptionSelected(selectedOption)
+                    when (val selectedOption = menuOptions[which]) {
+                        RomPauseMenuOption.FAST_FORWARD -> {
+                            frontendInputHandler.onFastForwardPressed()
+                            viewModel.resumeEmulator()
+                        }
+                        RomPauseMenuOption.RESOLUTION -> showResolutionDialog()
+                        RomPauseMenuOption.CONSOLE_STYLE -> consoleStyleLauncher.launch(Intent(this, ConsoleStyleActivity::class.java))
+                        else -> viewModel.onPauseMenuOptionSelected(selectedOption)
+                    }
                 }
                 .setOnDismissListener {
+                    dismissibleDialog = null
                     activeOverlays.removeActiveOverlay(EmulatorOverlay.PAUSE_MENU)
                 }
                 .setOnCancelListener {
                     viewModel.resumeEmulator()
                 }
                 .show()
+    }
+
+    private fun getPauseMenuOptionText(option: PauseMenuOption): String {
+        return when (option) {
+            RomPauseMenuOption.FAST_FORWARD -> getString(if (frontendInputHandler.fastForwardEnabled) R.string.fast_forward_turn_off else R.string.fast_forward_turn_on)
+            RomPauseMenuOption.RESOLUTION -> getString(R.string.resolution_option, resolutionSetting.current.label(this))
+            else -> getString(option.textResource)
+        }
+    }
+
+    private fun showResolutionDialog() {
+        val resolutions = ResolutionSetting.Resolution.entries
+        activeOverlays.addActiveOverlay(EmulatorOverlay.RESOLUTION_DIALOG)
+        dismissibleDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.resolution)
+            .setSingleChoiceItems(resolutions.map { it.label(this) }.toTypedArray(), resolutions.indexOf(resolutionSetting.current)) { dialog, which ->
+                resolutionSetting.current = resolutions[which]
+                viewModel.onSettingsChanged()
+                dialog.cancel()
+            }
+            .setNegativeButton(R.string.cancel) { dialog, _ ->
+                dialog.cancel()
+            }
+            .setOnDismissListener {
+                dismissibleDialog = null
+                activeOverlays.removeActiveOverlay(EmulatorOverlay.RESOLUTION_DIALOG)
+            }
+            .setOnCancelListener {
+                viewModel.resumeEmulator()
+            }
+            .show()
     }
 
     private fun disableScreenTimeOut() {
@@ -939,12 +1052,14 @@ class EmulatorActivity : AppCompatActivity() {
                 _dialog.cancel()
             }
             .setOnDismissListener {
+                dismissibleDialog = null
                 activeOverlays.removeActiveOverlay(EmulatorOverlay.SAVE_STATES_DIALOG)
             }
             .setOnCancelListener {
                 viewModel.resumeEmulator()
             }
             .show()
+        dismissibleDialog = dialog
     }
 
     private fun showRomLoadErrorDialog() {
@@ -1015,6 +1130,8 @@ class EmulatorActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        foldConsole.onPause()
+        pressTracker.releaseAll()
         enableScreenTimeOut()
         choreographerFrameRenderer.stopRendering()
         emulatorMotionManager.pause()
@@ -1028,11 +1145,13 @@ class EmulatorActivity : AppCompatActivity() {
         // seems to fix the problem.
         handler.post {
             updateDisplays()
+            foldConsole.onDisplayChanged()
         }
     }
 
     override fun onStop() {
         super.onStop()
+        foldConsole.onStop()
         getSystemService<DisplayManager>()?.unregisterDisplayListener(displayListener)
         getSystemService<InputManager>()?.unregisterInputDeviceListener(connectedControllerManager)
         connectedControllerManager.stopTrackingControllers()
@@ -1041,6 +1160,7 @@ class EmulatorActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        foldConsole.onDestroy()
         emulatorMotionManager.stop()
         frameRenderCoordinator.stop()
         presentation?.dismiss()

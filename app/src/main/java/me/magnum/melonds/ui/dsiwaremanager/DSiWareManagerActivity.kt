@@ -17,7 +17,7 @@ class DSiWareManagerActivity : AppCompatActivity() {
     private val viewModel by viewModels<DSiWareManagerViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
 
         setContent {

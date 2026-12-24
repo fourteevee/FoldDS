@@ -14,7 +14,7 @@
 
     <style name="SplashTheme" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splashBackground</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_foldds_foreground</item>
 
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
@@ -41,7 +41,7 @@
     <style name="Toolbar">
         <item name="android:background">@color/colorPrimary</item>
         <item name="android:elevation">4dp</item>
-        <item name="android:theme">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
+        <item name="android:theme">@style/Toolbar.Content</item>
         <item name="popupTheme">@style/ThemeOverlay.AppCompat.DayNight</item>
         <item name="titleTextAppearance">@style/Toolbar.TitleText</item>
     </style>
@@ -53,6 +53,13 @@
     <style name="Toolbar.TitleText" parent="TextAppearance.Widget.AppCompat.Toolbar.Title">
         <item name="android:textSize">20sp</item>
         <item name="lineHeight">24sp</item>
+        <item name="android:textColor">@color/colorOnPrimary</item>
+    </style>
+
+    <style name="Toolbar.Content" parent="ThemeOverlay.AppCompat.ActionBar">
+        <item name="android:textColorPrimary">@color/colorOnPrimary</item>
+        <item name="android:textColorSecondary">@color/colorOnPrimary</item>
+        <item name="colorControlNormal">@color/colorOnPrimary</item>
     </style>
 
     <style name="FullscreenDialog">
@@ -65,7 +72,7 @@
     </style>
 
     <style name="Preference" parent="@style/PreferenceThemeOverlay">
-        <item name="android:tint">@color/buttonContrasted</item>
+        <item name="android:tint">@color/colorAccent</item>
     </style>
 
     <style name="Button.Ripple" parent="android:Widget.ImageButton">

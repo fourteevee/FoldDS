@@ -303,7 +303,7 @@ class SharedPreferencesSettingsRepository(
 
     override fun getVideoFiltering(): Flow<VideoFiltering> {
         return getOrCreatePreferenceSharedFlow("video_filtering") {
-            val filteringPreference = preferences.getString("video_filtering", "none")!!
+            val filteringPreference = preferences.getString("video_filtering", "quilez")!!
             VideoFiltering.valueOf(filteringPreference.uppercase())
         }
     }
@@ -508,7 +508,7 @@ class SharedPreferencesSettingsRepository(
     }
 
     override fun areCheatsEnabled(): Boolean {
-        return preferences.getBoolean("cheats_enabled", false)
+        return preferences.getBoolean("cheats_enabled", true)
     }
 
     override fun observeRomSearchDirectories(): Flow<Array<Uri>> {

@@ -26,17 +26,24 @@ android {
     }
 
     namespace = "me.magnum.melonds"
-    compileSdk = AppConfig.compileSdkVersion
+    compileSdk {
+        version = release(AppConfig.compileSdkVersion) {
+            minorApiLevel = AppConfig.compileSdkMinorVersion
+        }
+    }
     ndkVersion = AppConfig.ndkVersion
+    // Only needed if the NDK isn't inside of the SDK
+    (findProperty("ndkPath") as String?)?.let { ndkPath = it }
     defaultConfig {
-        applicationId = "me.magnum.melonds"
+        applicationId = "app.foldds"
         minSdk = AppConfig.minSdkVersion
         targetSdk = AppConfig.targetSdkVersion
         versionCode = AppConfig.versionCode
         versionName = AppConfig.versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters.addAll(listOf("arm64-v8a", "x86_64"))
+            // Phones are arm64. x86_64 is only useful in the Android emulator: -Pabis=x86_64
+            abiFilters.addAll((findProperty("abis") as String? ?: "arm64-v8a").split(","))
         }
         externalNativeBuild {
             cmake {

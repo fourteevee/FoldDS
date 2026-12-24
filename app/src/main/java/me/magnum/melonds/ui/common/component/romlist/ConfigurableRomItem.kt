@@ -16,6 +16,7 @@ import androidx.compose.material.Divider
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.LocalContentAlpha
+import androidx.compose.material.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
@@ -84,6 +85,7 @@ fun ConfigurableRomItem(
                         modifier = Modifier.fillMaxSize(),
                         imageVector = Icons.Default.Settings,
                         contentDescription = stringResource(R.string.rom_settings),
+                        tint = MaterialTheme.colors.secondary.copy(alpha = LocalContentAlpha.current),
                     )
                 }
             }

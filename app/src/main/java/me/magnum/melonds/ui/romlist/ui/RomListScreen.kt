@@ -31,11 +31,10 @@ import androidx.compose.material.TextField
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +77,7 @@ fun RomListScreen(
     onRefresh: () -> Unit,
     onDirectorySelected: (Uri) -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToDsiWareManager: () -> Unit,
+    onNavigateToConsoleStyle: () -> Unit,
     retrieveRomIcon: suspend (Rom) -> RomIcon,
 ) {
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
@@ -125,7 +124,7 @@ fun RomListScreen(
                         onSearchClick = { isSearchActive = true },
                         onSortChange = onSortChange,
                         onFirmwareBoot = onFirmwareBoot,
-                        onNavigateToDsiWareManager = onNavigateToDsiWareManager,
+                        onNavigateToConsoleStyle = onNavigateToConsoleStyle,
                         onRefresh = onRefresh,
                         onNavigateToSettings = onNavigateToSettings,
                     )
@@ -167,14 +166,11 @@ private fun RomListTopBar(
     onSearchClick: () -> Unit,
     onSortChange: (SortingMode) -> Unit,
     onFirmwareBoot: (ConsoleType) -> Unit,
-    onNavigateToDsiWareManager: () -> Unit,
+    onNavigateToConsoleStyle: () -> Unit,
     onRefresh: () -> Unit,
     onNavigateToSettings: () -> Unit,
 ) {
-    var showSortMenu by remember { mutableStateOf(false) }
-    var showFirmwareMenu by remember { mutableStateOf(false) }
-
-    val actionFocusRequesters = remember { List(4) { FocusRequester() } }
+    val actionFocusRequesters = remember { List(3) { FocusRequester() } }
     var lastFocusedActionIndex by rememberSaveable { mutableIntStateOf(-1) }
 
     TopAppBar(
@@ -209,93 +205,23 @@ private fun RomListTopBar(
                         )
                     }
 
-                    // Sort menu
-                    Box {
-                        IconButton(
-                            modifier = Modifier.focusRequester(actionFocusRequesters[1]).onFocusChanged {
-                                if (it.isFocused) lastFocusedActionIndex = 1
-                            },
-                            onClick = { showSortMenu = true },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sort),
-                                contentDescription = stringResource(R.string.action_sort_roms),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false },
-                        ) {
-                            DropdownMenuItem(onClick = {
-                                showSortMenu = false
-                                onSortChange(SortingMode.ALPHABETICALLY)
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.SortByAlpha,
-                                    contentDescription = null,
-                                )
-                                Text(
-                                    modifier = Modifier.padding(start = 8.dp),
-                                    text = stringResource(R.string.action_sort_alphabetically),
-                                )
-                            }
-                            DropdownMenuItem(onClick = {
-                                showSortMenu = false
-                                onSortChange(SortingMode.RECENTLY_PLAYED)
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.AccessTime,
-                                    contentDescription = null,
-                                )
-                                Text(
-                                    modifier = Modifier.padding(start = 8.dp),
-                                    text = stringResource(R.string.action_sort_recently_played),
-                                )
-                            }
-                        }
-                    }
-
-                    // Firmware boot menu
-                    Box {
-                        IconButton(
-                            modifier = Modifier.focusRequester(actionFocusRequesters[2]).onFocusChanged {
-                                if (it.isFocused) lastFocusedActionIndex = 2
-                            },
-                            onClick = { showFirmwareMenu = true },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_firmware),
-                                contentDescription = stringResource(R.string.action_boot_firmware),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showFirmwareMenu,
-                            onDismissRequest = { showFirmwareMenu = false },
-                        ) {
-                            DropdownMenuItem(
-                                onClick = {
-                                    showFirmwareMenu = false
-                                    onFirmwareBoot(ConsoleType.DS)
-                                },
-                            ) {
-                                Text(stringResource(R.string.console_ds))
-                            }
-                            DropdownMenuItem(
-                                onClick = {
-                                    showFirmwareMenu = false
-                                    onFirmwareBoot(ConsoleType.DSi)
-                                },
-                            ) {
-                                Text(stringResource(R.string.console_dsi))
-                            }
-                        }
+                    IconButton(
+                        modifier = Modifier.focusRequester(actionFocusRequesters[1]).onFocusChanged {
+                            if (it.isFocused) lastFocusedActionIndex = 1
+                        },
+                        onClick = onNavigateToConsoleStyle,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = stringResource(R.string.console_style),
+                        )
                     }
 
                     // Overflow menu
                     Box {
                         IconButton(
-                            modifier = Modifier.focusRequester(actionFocusRequesters[3]).onFocusChanged {
-                                if (it.isFocused) lastFocusedActionIndex = 3
+                            modifier = Modifier.focusRequester(actionFocusRequesters[2]).onFocusChanged {
+                                if (it.isFocused) lastFocusedActionIndex = 2
                             },
                             onClick = { onOverflowMenuChange(true) },
                         ) {
@@ -310,9 +236,21 @@ private fun RomListTopBar(
                         ) {
                             DropdownMenuItem(onClick = {
                                 onOverflowMenuChange(false)
-                                onNavigateToDsiWareManager()
+                                onSortChange(SortingMode.ALPHABETICALLY)
                             }) {
-                                Text(stringResource(R.string.dsiware_manager))
+                                Text(stringResource(R.string.action_sort_alphabetically))
+                            }
+                            DropdownMenuItem(onClick = {
+                                onOverflowMenuChange(false)
+                                onSortChange(SortingMode.RECENTLY_PLAYED)
+                            }) {
+                                Text(stringResource(R.string.action_sort_recently_played))
+                            }
+                            DropdownMenuItem(onClick = {
+                                onOverflowMenuChange(false)
+                                onFirmwareBoot(ConsoleType.DS)
+                            }) {
+                                Text(stringResource(R.string.action_boot_ds_menu))
                             }
                             DropdownMenuItem(onClick = {
                                 onOverflowMenuChange(false)

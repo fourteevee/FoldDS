@@ -14,6 +14,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <uses-feature android:name="android.hardware.sensor.hinge_angle" android:required="false" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
     <queries>
@@ -61,7 +62,7 @@
         <activity
             android:name=".ui.emulator.EmulatorActivity"
             android:theme="@style/EmulatorTheme"
-            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|uiMode"
+            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|uiMode|density|fontScale|colorMode|layoutDirection|navigation|touchscreen"
             android:launchMode="singleTask"
             android:exported="true">
             <intent-filter>
@@ -69,6 +70,11 @@
                 <action android:name="${applicationId}.LAUNCH_FIRMWARE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+        </activity>
+        <activity
+            android:name=".foldds.ConsoleStyleActivity"
+            android:label="@string/console_style"
+            android:exported="false">
         </activity>
         <activity
             android:name=".ui.dsiwaremanager.DSiWareManagerActivity"

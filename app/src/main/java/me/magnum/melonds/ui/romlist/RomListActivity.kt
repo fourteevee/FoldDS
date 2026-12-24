@@ -28,10 +28,10 @@ import me.magnum.melonds.domain.model.DownloadProgress
 import me.magnum.melonds.domain.model.RomScanningStatus
 import me.magnum.melonds.domain.model.appupdate.AppUpdate
 import me.magnum.melonds.domain.model.rom.Rom
+import me.magnum.melonds.foldds.ConsoleStyleActivity
 import me.magnum.melonds.parcelables.RomParcelable
 import me.magnum.melonds.ui.common.melonTextButtonColors
 import me.magnum.melonds.ui.common.rom.EmulatorLaunchValidatorDelegate
-import me.magnum.melonds.ui.dsiwaremanager.DSiWareManagerActivity
 import me.magnum.melonds.ui.emulator.EmulatorActivity
 import me.magnum.melonds.ui.romdetails.RomDetailsActivity
 import me.magnum.melonds.ui.romlist.ui.DownloadProgressDialog
@@ -49,7 +49,7 @@ class RomListActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
 
         val emulatorLauncherValidatorDelegate = EmulatorLaunchValidatorDelegate(this, object : EmulatorLaunchValidatorDelegate.Callback {
@@ -132,9 +132,8 @@ class RomListActivity : AppCompatActivity() {
                         val intent = Intent(this@RomListActivity, SettingsActivity::class.java)
                         startActivity(intent)
                     },
-                    onNavigateToDsiWareManager = {
-                        val intent = Intent(this@RomListActivity, DSiWareManagerActivity::class.java)
-                        startActivity(intent)
+                    onNavigateToConsoleStyle = {
+                        startActivity(Intent(this@RomListActivity, ConsoleStyleActivity::class.java))
                     },
                     retrieveRomIcon = { rom ->
                         viewModel.getRomIcon(rom)
