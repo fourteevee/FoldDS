@@ -71,6 +71,7 @@ import me.magnum.melonds.domain.repositories.SettingsRepository
 import me.magnum.melonds.domain.services.EmulatorManager
 import me.magnum.melonds.foldds.password.GrayImage
 import me.magnum.melonds.foldds.password.PasswordEntryScreen
+import me.magnum.melonds.foldds.password.RescuePassword
 import me.magnum.melonds.impl.emulator.EmulatorSession
 import me.magnum.melonds.impl.layout.UILayoutProvider
 import me.magnum.melonds.ui.emulator.component.RetroAchievementsSubmissionHandler
@@ -121,6 +122,7 @@ class EmulatorViewModel @Inject constructor(
 
     private val sessionCoroutineScope = EmulatorSessionCoroutineScope()
     private var raSessionJob: Job? = null
+    private var hasRescuePasswords = false
 
     private val _emulatorState = MutableStateFlow<EmulatorState>(EmulatorState.Uninitialized)
     val emulatorState = _emulatorState.asStateFlow()
@@ -254,7 +256,9 @@ class EmulatorViewModel @Inject constructor(
         startObservingLayoutForRom(rom)
         startRetroAchievementsSession(rom)
 
-        val cheats = getRomInfo(rom)?.let { getRomEnabledCheats(it) } ?: emptyList()
+        val romInfo = getRomInfo(rom)
+        hasRescuePasswords = romInfo == null || RescuePassword.isUsedBy(romInfo.gameCode)
+        val cheats = romInfo?.let { getRomEnabledCheats(it) } ?: emptyList()
         val result = emulatorManager.loadRom(rom, cheats)
         when (result) {
             is RomLaunchResult.LaunchFailedRomNotFound,
@@ -456,6 +460,7 @@ class EmulatorViewModel @Inject constructor(
                         }
                     }
                     RomPauseMenuOption.VIEW_ACHIEVEMENTS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowAchievementList)
+                    RomPauseMenuOption.SCAN_PASSWORD,
                     RomPauseMenuOption.FAST_FORWARD,
                     RomPauseMenuOption.RESOLUTION,
                     RomPauseMenuOption.ROTATION,
@@ -1016,6 +1021,7 @@ class EmulatorViewModel @Inject constructor(
         return when (option) {
             RomPauseMenuOption.REWIND -> settingsRepository.isRewindEnabled() && emulatorSession.areSaveStateLoadsAllowed()
             RomPauseMenuOption.LOAD_STATE -> emulatorSession.areSaveStateLoadsAllowed()
+            RomPauseMenuOption.SCAN_PASSWORD -> hasRescuePasswords
             RomPauseMenuOption.CHEATS -> emulatorSession.areCheatsEnabled()
             RomPauseMenuOption.VIEW_ACHIEVEMENTS -> emulatorSession.areRetroAchievementsEnabled()
             else -> true

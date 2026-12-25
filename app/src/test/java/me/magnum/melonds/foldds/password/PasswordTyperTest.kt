@@ -2,7 +2,9 @@ package me.magnum.melonds.foldds.password
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
@@ -128,6 +130,12 @@ class PasswordTyperTest {
         val game = SimulatedGame(isOpen = false)
         assertEquals(PasswordTyper.Result.SCREEN_NOT_OPEN, type(game))
         assertEquals("", String(game.entry).trim())
+    }
+
+    @Test
+    fun `finds the password screen while the game is still drawing it`() = runBlocking {
+        assertTrue(PasswordTyper(SimulatedGame().apply { blackPictures = 3 }).isScreenOpen())
+        assertFalse(PasswordTyper(SimulatedGame(isOpen = false)).isScreenOpen())
     }
 
     @Test

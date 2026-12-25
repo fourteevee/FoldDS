@@ -24,10 +24,9 @@ data class ConsoleGeometry(
     val select: Rect,
     val menu: Rect,
     val fastForward: Rect,
-    val scanPassword: Rect,
 ) {
 
-    val controls get() = listOf(dpad, faceButtons, shoulderL, shoulderR, start, select, menu, fastForward, scanPassword)
+    val controls get() = listOf(dpad, faceButtons, shoulderL, shoulderR, start, select, menu, fastForward)
 
     companion object {
         // Side strips are never narrower than this fraction of the width, otherwise the buttons become too small to use
@@ -75,31 +74,29 @@ data class ConsoleGeometry(
             val shoulderR = right(14, 26, 356, 132)
 
             return when (model) {
-                // The original model has its small buttons above the big ones
+                // The small buttons are far enough from the big ones that a thumb on the D-pad doesn't open the menu. The original model has them above
                 ConsoleModel.ORIGINAL -> ConsoleGeometry(
                     width, height, safeCrease, topScreen, bottomScreen, leftSpeaker, rightSpeaker,
-                    dpad = left(14, 318, 356, 356),
-                    faceButtons = right(14, 318, 356, 356),
+                    dpad = left(14, 384, 356, 356),
+                    faceButtons = right(14, 384, 356, 356),
                     shoulderL = shoulderL,
                     shoulderR = shoulderR,
-                    select = right(24, 184, 160, 116),
-                    start = right(200, 184, 160, 116),
-                    menu = left(24, 184, 160, 116),
-                    fastForward = left(200, 184, 160, 116),
-                    scanPassword = left(112, 706, 160, 116),
+                    select = right(24, 184, 160, 100),
+                    start = right(200, 184, 160, 100),
+                    menu = left(24, 184, 160, 100),
+                    fastForward = left(200, 184, 160, 100),
                 )
                 // The lowest buttons end above the camera, which can be in either corner
                 ConsoleModel.LITE, ConsoleModel.DSI -> ConsoleGeometry(
                     width, height, safeCrease, topScreen, bottomScreen, leftSpeaker, rightSpeaker,
-                    dpad = left(14, 176, 356, 356),
-                    faceButtons = right(14, 176, 356, 356),
+                    dpad = left(14, 200, 356, 356),
+                    faceButtons = right(14, 200, 356, 356),
                     shoulderL = shoulderL,
                     shoulderR = shoulderR,
-                    start = right(40, 552, 304, 100),
-                    select = right(40, 660, 304, 100),
-                    menu = left(40, 552, 304, 100),
-                    fastForward = left(40, 660, 304, 100),
-                    scanPassword = left(40, 768, 304, 100),
+                    start = right(40, 660, 304, 100),
+                    select = right(40, 768, 304, 100),
+                    menu = left(40, 660, 304, 100),
+                    fastForward = left(40, 768, 304, 100),
                 )
             }
         }

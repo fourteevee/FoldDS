@@ -333,7 +333,6 @@ class FoldConsole(
             PositionedLayoutComponent(geometry.select, LayoutComponent.BUTTON_SELECT),
             PositionedLayoutComponent(geometry.menu, LayoutComponent.BUTTON_PAUSE),
             PositionedLayoutComponent(geometry.fastForward, LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE),
-            PositionedLayoutComponent(geometry.scanPassword, LayoutComponent.BUTTON_SCAN_PASSWORD),
         )
         return base.copy(
             softInputBehaviour = SoftInputBehaviour.ALWAYS_VISIBLE,

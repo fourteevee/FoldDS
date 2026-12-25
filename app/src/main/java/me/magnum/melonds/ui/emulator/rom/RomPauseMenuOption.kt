@@ -6,6 +6,7 @@ import me.magnum.melonds.ui.emulator.PauseMenuOption
 enum class RomPauseMenuOption(override val textResource: Int) : PauseMenuOption {
     SAVE_STATE(R.string.save_state),
     LOAD_STATE(R.string.load_state),
+    SCAN_PASSWORD(R.string.password_from_photo),
     REWIND(R.string.rewind),
     FAST_FORWARD(R.string.fast_forward_turn_on),
     RESOLUTION(R.string.resolution),

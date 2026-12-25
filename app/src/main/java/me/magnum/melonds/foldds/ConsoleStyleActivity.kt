@@ -259,7 +259,6 @@ private fun OpenConsolePreview(skin: ConsoleSkin, modifier: Modifier = Modifier)
             at(geometry.select) { w, h -> painter.drawSmallButton(pen, w, h, "SELECT", false) }
             at(geometry.menu) { w, h -> painter.drawSmallButton(pen, w, h, "MENU", false) }
             at(geometry.fastForward) { w, h -> painter.drawSmallButton(pen, w, h, "FAST", false) }
-            at(geometry.scanPassword) { w, h -> painter.drawSmallButton(pen, w, h, "CODE", false) }
             native.restore()
         }
     }

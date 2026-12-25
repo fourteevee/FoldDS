@@ -19,6 +19,9 @@ class RescuePassword private constructor(val text: String, val kind: Kind, val t
         const val COLUMNS = 18
         const val ALPHABET = "&67NPR89F0+#STXY45MCHJ-K12=%3Q@W"
 
+        /** The last letter of a game code is only the region */
+        private const val EXPLORERS_OF_SKY = "C2S"
+
         private const val PAYLOAD_SIZE = 32
         private const val TEAM_NAME_SIZE = 10
 
@@ -34,6 +37,9 @@ class RescuePassword private constructor(val text: String, val kind: Kind, val t
             "76CB0DC15628E83C61644BB8EF3B4109720750ADF32E5C43FFC3B3327A3E9CA3C2AB106099FB088A90578A7F6190218855E8FC4B0D4A7A48C9B0C7A6D0047E05"
 
         private val encryptionTable = IntArray(256) { ENCRYPTION_TABLE.substring(it * 2, it * 2 + 2).toInt(16) }
+
+        /** @param gameCode the code in the game's header, like "C2SE" */
+        fun isUsedBy(gameCode: String) = gameCode.startsWith(EXPLORERS_OF_SKY)
 
         /** Returns the password's contents, or null if the game would reject it. [text] may contain spaces and line breaks. */
         fun parse(text: String): RescuePassword? {

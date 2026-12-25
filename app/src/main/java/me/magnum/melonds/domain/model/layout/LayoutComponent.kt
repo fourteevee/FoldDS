@@ -20,9 +20,7 @@ enum class LayoutComponent(val matchingInputs: List<Input>) {
     BUTTON_QUICK_SAVE(listOf(Input.QUICK_SAVE)),
     BUTTON_QUICK_LOAD(listOf(Input.QUICK_LOAD)),
     BUTTON_REWIND(listOf(Input.REWIND)),
-    BUTTON_MICROPHONE_TOGGLE(listOf(Input.MICROPHONE)),
-    /** Only on the console. The regular layouts don't have it */
-    BUTTON_SCAN_PASSWORD(listOf(Input.SCAN_PASSWORD));
+    BUTTON_MICROPHONE_TOGGLE(listOf(Input.MICROPHONE));
 
     fun isScreen(): Boolean {
         return this == TOP_SCREEN || this == BOTTOM_SCREEN

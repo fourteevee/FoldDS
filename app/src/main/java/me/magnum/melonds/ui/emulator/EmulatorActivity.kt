@@ -75,6 +75,7 @@ import me.magnum.melonds.extensions.insetsControllerCompat
 import me.magnum.melonds.extensions.setLayoutOrientation
 import me.magnum.melonds.foldds.LocalContentTurn
 import me.magnum.melonds.foldds.RotationSetting
+import me.magnum.melonds.foldds.password.PasswordGuide
 import me.magnum.melonds.foldds.password.PasswordScannerActivity
 import me.magnum.melonds.foldds.password.PasswordTyper
 import me.magnum.melonds.foldds.password.RescuePassword
@@ -192,6 +193,9 @@ class EmulatorActivity : AppCompatActivity() {
     @Inject
     lateinit var rotationSetting: RotationSetting
 
+    @Inject
+    lateinit var passwordGuide: PasswordGuide
+
     private lateinit var foldConsole: FoldConsole
     private lateinit var pressTracker: PressTracker
     // The dialog that is currently open, if it's one that can be closed when the phone is folded
@@ -282,8 +286,6 @@ class EmulatorActivity : AppCompatActivity() {
         override fun onRewind() {
             viewModel.onOpenRewind()
         }
-
-        override fun onScanPassword() = scanPassword()
     }
     private val settingsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.onSettingsChanged()
@@ -1001,7 +1003,31 @@ class EmulatorActivity : AppCompatActivity() {
         handler.postDelayed(hideMessage, if (duration == Toast.LENGTH_LONG) 3500 else 2000)
     }
 
+    private fun showPasswordGuide() {
+        activeOverlays.addActiveOverlay(EmulatorOverlay.CHOICE_DIALOG)
+        dismissibleDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.password_from_photo)
+            // Unlike getString, this keeps the bold headings
+            .setMessage(getText(R.string.password_guide))
+            .setPositiveButton(R.string.password_guide_continue) { _, _ ->
+                passwordGuide.wasRead = true
+                scanPassword()
+            }
+            .setOnDismissListener {
+                onDismissibleDialogClosed(it)
+                activeOverlays.removeActiveOverlay(EmulatorOverlay.CHOICE_DIALOG)
+            }
+            .setOnCancelListener {
+                // Folding the phone also closes it, but then it wasn't the user's decision
+                if (!foldConsole.isLidClosed) passwordGuide.wasRead = true
+                resumeEmulatorIfOpen()
+            }
+            .showTurned()
+    }
+
     private fun scanPassword() {
+        // Reading the game's screen needs a new frame
+        resumeEmulatorIfOpen()
         if (passwordJob?.isActive == true || !viewModel.emulatorState.value.isRunning()) return
         passwordJob = lifecycleScope.launch {
             if (passwordTyper.isScreenOpen()) {
@@ -1085,6 +1111,7 @@ class EmulatorActivity : AppCompatActivity() {
                 .setTitle(R.string.pause)
                 .setItems(options) { _, which ->
                     when (val selectedOption = menuOptions[which]) {
+                        RomPauseMenuOption.SCAN_PASSWORD -> if (passwordGuide.wasRead) scanPassword() else showPasswordGuide()
                         RomPauseMenuOption.FAST_FORWARD -> {
                             frontendInputHandler.onFastForwardPressed()
                             resumeEmulatorIfOpen()

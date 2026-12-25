@@ -5,6 +5,10 @@ project(melonDS-android-frontend)
 add_compile_definitions(MELONDS_GL_HEADER=<GLES3/gl32.h>)
 add_compile_definitions(EGL_EGLEXT_PROTOTYPES)
 
+# Keeps the folders of the computer that builds the app out of it
+get_filename_component(REPOSITORY-DIR ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+add_compile_options(-ffile-prefix-map=${REPOSITORY-DIR}/=)
+
 set(BUILD_QT_SDL OFF)
 set(ENABLE_GDBSTUB OFF)
 

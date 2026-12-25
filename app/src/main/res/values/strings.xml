@@ -681,7 +681,9 @@
     <string name="style_saturation">Saturation</string>
     <string name="style_brightness">Brightness</string>
     <string name="password_from_photo">Password from a photo</string>
-    <string name="password_open_screen">This types Friend Rescue passwords into Pokémon Mystery Dungeon. Open the game\'s password screen first, then press CODE.</string>
+    <string name="password_guide">This reads a Friend Rescue password from the camera or a photo and types it into the game for you.\n\n<b>What it works with</b>\n• Pokémon Mystery Dungeon: Explorers of Sky, North American version\n• All three kinds of Friend Rescue passwords: rescue requests, A-OK mail and thank-you mail\n• Pictures of the password in the game, such as a photo of another DS or a screenshot. It can\'t read handwriting, text that someone typed out, or Wonder Mail S codes\n\n<b>How it works</b>\n1. In the game, open the screen that asks for the Friend Rescue password.\n2. Choose \"Password from a photo\" in the menu, then point the camera at the password or choose a photo. Get close and hold it straight, with all three rows visible.\n3. FoldDS types the password and checks it on the game\'s screen. Don\'t touch the screen until it\'s done.\n4. Look it over and tap END yourself.\n\n<b>Good to know</b>\n• It replaces what you already typed on that screen.\n• If something was misread, you can compare it with the photo and fix it.\n• The game needs \"Touch Screen\" turned on in its options.\n• Pictures are read on your phone. They aren\'t saved or sent anywhere.</string>
+    <string name="password_guide_continue">Continue</string>
+    <string name="password_open_screen">This types Friend Rescue passwords into Pokémon Mystery Dungeon. Open the game\'s password screen first, then choose this in the menu again.</string>
     <string name="password_point_camera">Point the camera at the password</string>
     <string name="password_come_closer">Reading… hold still, or come closer</string>
     <string name="password_camera_denied">FoldDS may not use the camera. You can choose a photo instead.</string>
@@ -699,7 +701,7 @@
     <string name="password_typed_a_ok">A-OK mail from %1$s. Check it and tap END.</string>
     <string name="password_typed_thank_you">Thank-you mail from %1$s. Check it and tap END.</string>
     <string name="password_taps_ignored">The game doesn\'t react to touches. Turn on \"Touch Screen\" in its options, then try again.</string>
-    <string name="password_failed">The game didn\'t take the whole password. Press CODE to try again.</string>
+    <string name="password_failed">The game didn\'t take the whole password. Choose \"Password from a photo\" in the menu to try again.</string>
 
     <!-- Online play -->
     <string name="online_play">Online play</string>

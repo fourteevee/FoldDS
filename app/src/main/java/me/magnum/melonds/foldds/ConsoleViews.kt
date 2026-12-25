@@ -60,7 +60,6 @@ class ConsoleControlView(context: Context, private val component: LayoutComponen
             LayoutComponent.BUTTONS -> "A, B, X and Y buttons"
             LayoutComponent.BUTTON_PAUSE -> "Menu"
             LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE -> "Fast-forward"
-            LayoutComponent.BUTTON_SCAN_PASSWORD -> "Password from a photo"
             else -> component.name.removePrefix("BUTTON_")
         }
     }
@@ -98,7 +97,6 @@ class ConsoleControlView(context: Context, private val component: LayoutComponen
             LayoutComponent.BUTTON_SELECT -> painter.drawSmallButton(pen, w, h, "SELECT", isTouched)
             LayoutComponent.BUTTON_PAUSE -> painter.drawSmallButton(pen, w, h, "MENU", isTouched)
             LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE -> painter.drawSmallButton(pen, w, h, "FAST", isTouched, isLit = isToggledOn)
-            LayoutComponent.BUTTON_SCAN_PASSWORD -> painter.drawSmallButton(pen, w, h, "CODE", isTouched)
             else -> { /* Not part of the console */ }
         }
     }

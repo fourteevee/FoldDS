@@ -1,81 +1,75 @@
 # FoldDS
-A DS emulator for foldable phones that turns the phone into a DS. It's a modified version of [melonDS Android](https://github.com/rafaelvcaetano/melonDS-android) 2.0.1, changed in
-December 2026 and covered by the same license, the [GPLv3](./LICENSE).
 
-*  Unfolded, the phone shows the inside of a DS, with the crease as the hinge. Hold it so that the crease runs from left to right.
-   The console turns by itself, even if the phone's auto-rotate is off.
-*  Folding the phone closes the lid of the emulated DS and shows the lid on the outer screen.
-*  The console can look like an original DS, a DS Lite or a DSi, in any color.
-*  Games with an online mode can meet other consoles, such as a real DS, on one of the replacement servers. Choose it in Settings > Online play, and set the same DNS address on
-   the other console. Games that only have local wireless multiplayer can't connect.
-*  The CODE button reads a Friend Rescue password of Pokémon Mystery Dungeon: Explorers of Sky from the camera or a photo, and types it into the game. It needs the North American
-   version. The password format comes from [pmd-sky-recomp](https://github.com/DarthMDev/pmd-sky-recomp) and the rules of the game's keyboard from
-   [pmd-sky](https://github.com/pret/pmd-sky).
+FoldDS turns a foldable phone into a Nintendo DS. Unfold the phone and you hold an open DS, with the crease as its hinge. Fold it and the DS closes too.
 
-The code for all this is in `app/src/main/java/me/magnum/melonds/foldds`. Changes to the emulator core, which is a submodule, are in `patches`, and the build applies them.
-Build it with `./gradlew :app:assemblePlayStoreProdRelease`, or add `-Pabis=x86_64` to run it in the Android emulator.
+It's a modified version of [melonDS Android](https://github.com/rafaelvcaetano/melonDS-android) 2.0.1, a DS and DSi emulator, and it's free software under the [GPLv3](./LICENSE).
 
-Everything below is the original melonDS Android README.
+**[Download the latest version](https://github.com/fourteevee/FoldDS/releases/latest)** · [What's new](./CHANGELOG.md)
 
-# melonDS Android port
-Android port of [melonDS](https://melonds.kuribo64.net/), a DS and DSi emulator.
+![The open console as an original DS, a DS Lite and a DSi](./docs/images/styles.png)
 
-[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80">](https://play.google.com/store/apps/details?id=me.magnum.melonds&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1)[<img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80">](https://github.com/rafaelvcaetano/melonDS-android/releases/latest)
+## What it does
 
-|Rom List|Dark Theme|Pocket Physics|Layout Editor|
-|---|---|---|---|
-|![Screenshot 1](./.github/images/screenshot_mobile0.png)|![Screenshot 2](./.github/images/screenshot_mobile1.png)|![Screenshot 3](./.github/images/screenshot_mobile2.png)|![Screenshot 4](./.github/images/screenshot_mobile3.png)|
+* **Two screens around the crease.** Each DS screen fills half of the inner display, with the buttons at the sides. Hold the phone so that the crease runs from left to right, flat or
+  partly folded. The console turns by itself, even if the phone's auto-rotate is off.
+* **A lid that closes.** Folding the phone closes the lid of the emulated DS, so games go to sleep like on the real one. The outer screen shows the closed lid for a moment and then turns
+  off.
+* **Your DS.** Choose an original DS, a DS Lite or a DSi in any color.
+* **Online play with a real DS**, in games that have an online mode, through servers that volunteers run. See [Online play](./docs/online-play.md).
+* **Passwords from a photo** for Pokémon Mystery Dungeon: Explorers of Sky. Point the camera at a Friend Rescue password and FoldDS types it into the game. See
+  [Password from a photo](./docs/passwords.md).
+* **The features of melonDS Android**, such as save states, fast-forward, cheats, sharper 3D, controllers and RetroAchievements.
 
-# Missing Features
-*  Local Multiplayer
-*  DSi SD card support
-*  Customizable button skins
-*  More display filters
+| Closed, on the outer screen | Online play |
+|---|---|
+| ![The closed lid](./docs/images/lid.png) | ![The settings for online play](./docs/images/online-play.png) |
 
-# Performance
-Performance is solid on 64 bit devices with thread rendering and JIT enabled, and should run at full speed on flagship devices. Performance on older devices, specially
-32 bit devices, is very poor due to the lack of JIT support.
+## What you need
 
-# Integration with third-party frontends
-It's possible to launch melonDS from third part frontends. For that, you will need to have the ROMs you want to launch already scanned by melonDS. Then, you can configure your
-third-party frontend with the following configuration:
-*  Package name: `me.magnum.melonds`
-*  Activity name: `me.magnum.melonds.ui.emulator.EmulatorActivity`
-*  Parameters (choose one):
-    * Intent data (preferred) - a URI of the NDS ROM (ZIP and 7z files are supported). Ensure [read permission is granted](https://developer.android.com/reference/android/content/Intent#FLAG_GRANT_READ_URI_PERMISSION)
-    * `uri` (deprecated) - a string with the [SAF](https://developer.android.com/guide/topics/providers/create-document-provider) URI of the NDS ROM (ZIP and 7z files are supported)
-    * `PATH` (deprecated) - a string with the absolute path to the NDS ROM (ZIP and 7z files are supported)
+* A foldable phone with Android 7 or newer and a 64-bit ARM processor. FoldDS is designed for the Google Pixel 10 Pro Fold. Other phones that open like a book should work, but haven't
+  been tried. On phones that don't fold, it shows the regular melonDS Android layouts.
+* Your own games. **FoldDS doesn't include any games, and please don't ask for them here.** DS games need no other files. DSi mode needs the BIOS, firmware and NAND of your own DSi.
 
-### Pegasus metadata files
-* [melonds.metadata.txt](./.github/pegasus/melonds.metadata.txt) 
-* [melonds-nightly.metadata.txt](./.github/pegasus/melonds-nightly.metadata.txt) 
+## Getting started
 
-### Info regarding save files
-When launching ROMs from third-party frontends, if melonDS hasn't scanned that particular ROM previously, it won't be able to create the save file next to the ROM file if the
-option "Save next to ROM file" is enabled in the settings or the save file directory is not set. Instead, melonDS will create a save file in
-`Android/data/me.magnum.melonds/files/saves`
+1. Download the APK from the [latest release](https://github.com/fourteevee/FoldDS/releases/latest) and open it on the phone. Android asks once whether your browser may install apps.
+2. Open FoldDS and choose the folder with your games. It finds `.nds` files, also inside of `.zip` and `.7z` files.
+3. Tap a game and unfold the phone.
+4. The palette button above the game list changes the model and the color of the console.
 
-# Nightly Builds
+**MENU** has save states, cheats, 3D resolution, rotation, the console's style and the settings. **FAST** turns fast-forward on and off.
 
-To have access to the latest changes, you can install nightly builds that you can find [here](https://github.com/rafaelvcaetano/melonDS-android/releases/tag/nightly-release).
+New versions install over the old one and keep your games, settings and saves.
 
-Be aware that these builds can contain more bugs than usual and you may need to clear your app data to get it to work properly after updates.
+## Good to know
 
-# Building
-To build the project you will need Android SDK, NDK and CMake.
+* Games that only have local wireless multiplayer can't connect to other consoles.
+* Most testing happens on a simulated Pixel 10 Pro Fold with small test programs. If something is off on your phone, please [report it](https://github.com/fourteevee/FoldDS/issues).
+* **Privacy:** FoldDS has no ads and no tracking. It uses the internet for online play, and for RetroAchievements if you sign in. Password photos are read on the phone and aren't saved
+  or sent.
 
-## Build steps:
-1.  Clone the project, including submodules with:
-    
-    `git clone --recurse-submodules https://github.com/rafaelvcaetano/melonDS-android.git`
-2.  Install the Android SDK, NDK and CMake
-3.  Build with:
-    1.  Unix: `./gradlew :app:assembleGitHubProdDebug`
-    2.  Windows: `gradlew.bat :app:assembleGitHubProdDebug`
-4.  The generated APK can be found at `app/gitHubProd/debug`
+## Building it
 
-If you want to create a release build, you will need to modify your `local.properties` file to include the following fields:  
-*  `MELONDS_KEYSTORE=<path_to_your_keystore>`
-*  `MELONDS_KEYSTORE_PASSWORD=<keystore_password>`
-*  `MELONDS_KEY_ALIAS=<name_of_your_key_alias>`
-*  `MELONDS_KEY_PASSWORD=<key_alias_password>`
+```
+git clone --recurse-submodules https://github.com/fourteevee/FoldDS.git
+cd FoldDS
+./gradlew :app:assemblePlayStoreProdDebug
+```
+
+[Building FoldDS](./docs/building.md) lists the tools that this needs and explains where to find things in the code.
+
+## Credits
+
+* [melonDS Android](https://github.com/rafaelvcaetano/melonDS-android) by Rafael Caetano and its contributors, the app that FoldDS is made from. Its README is [here](./docs/melonDS-android.md)
+* [melonDS](https://melonds.kuribo64.net/) by Arisotura and its contributors, the emulator inside of it
+* [pmd-sky-recomp](https://github.com/DarthMDev/pmd-sky-recomp) for the format of the Friend Rescue passwords, and [pmd-sky](https://github.com/pret/pmd-sky) for the rules of the game's
+  keyboard
+* The people who run [Kaeru WFC](https://kaeru.world/projects/wfc), [SkyTemple](https://wiki.skytemple.org/How_to_connect_to_custom_Wi-Fi_Connection_Servers), WiiLink WFC and YAWFC, which keep DS
+  games online
+
+## License
+
+FoldDS is covered by the [GNU General Public License, version 3](./LICENSE), like melonDS Android and melonDS. You may use, change and share it under its terms. The changes to melonDS Android
+were made in December 2026 and are listed in the [changelog](./CHANGELOG.md).
+
+FoldDS isn't made, endorsed or supported by Nintendo, The Pokémon Company, Spike Chunsoft, Google or the melonDS team. Nintendo DS, Pokémon and all other names belong to their owners.

@@ -29,7 +29,6 @@ class ConsolePreviewTest {
         at(geometry.select) { w, h -> painter.drawSmallButton(pen, w, h, "SELECT", Input.SELECT in pressed) }
         at(geometry.menu) { w, h -> painter.drawSmallButton(pen, w, h, "MENU", false) }
         at(geometry.fastForward) { w, h -> painter.drawSmallButton(pen, w, h, "FAST", false, isLit = pressed.isNotEmpty()) }
-        at(geometry.scanPassword) { w, h -> painter.drawSmallButton(pen, w, h, "CODE", false) }
         return image
     }
 

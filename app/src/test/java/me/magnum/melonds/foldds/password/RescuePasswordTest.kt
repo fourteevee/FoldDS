@@ -1,6 +1,7 @@
 package me.magnum.melonds.foldds.password
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,6 +25,14 @@ class RescuePasswordTest {
             assertEquals(teamName, password?.teamName)
             assertEquals(text, password?.text)
         }
+    }
+
+    @Test
+    fun `only Explorers of Sky uses them`() {
+        assertTrue(RescuePassword.isUsedBy("C2SE"))
+        // Explorers of Time, and a game without a code
+        assertFalse(RescuePassword.isUsedBy("YFTE"))
+        assertFalse(RescuePassword.isUsedBy("####"))
     }
 
     @Test

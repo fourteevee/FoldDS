@@ -408,8 +408,7 @@ class LayoutEditorManagerView(
     private fun openButtonsMenu() {
         hideBottomControls()
         val instantiatedComponents = binding.viewLayoutEditor.getInstantiatedComponents()
-        // The password button only exists in the console
-        val componentsToShow = LayoutComponent.entries.filterNot { instantiatedComponents.contains(it) || it == LayoutComponent.BUTTON_SCAN_PASSWORD }
+        val componentsToShow = LayoutComponent.entries.filterNot { instantiatedComponents.contains(it) }
 
         val themedContext = android.view.ContextThemeWrapper(context, R.style.AppTheme)
         val dialogBuilder = AlertDialog.Builder(themedContext)

@@ -39,6 +39,20 @@ class ConsoleGeometryTest {
     }
 
     @Test
+    fun `small buttons keep their distance from the big ones`() {
+        ConsoleModel.entries.forEach { model ->
+            val geometry = ConsoleGeometry.compute(2152, 2076, 1038, model)
+            listOf(geometry.menu, geometry.fastForward, geometry.start, geometry.select).forEach { small ->
+                listOf(geometry.dpad, geometry.faceButtons).forEach { big ->
+                    val gap = maxOf(small.y - big.bottom, big.y - small.bottom)
+                    // About 7 mm on the inner display
+                    assertTrue("$model $small is only $gap pixels from $big", gap >= 100)
+                }
+            }
+        }
+    }
+
+    @Test
     fun `controls avoid the camera hole in every corner`() {
         val hole = 170
         val corners = listOf(Rect(0, 0, hole, hole), Rect(2152 - hole, 0, hole, hole), Rect(0, 2076 - hole, hole, hole), Rect(2152 - hole, 2076 - hole, hole, hole))

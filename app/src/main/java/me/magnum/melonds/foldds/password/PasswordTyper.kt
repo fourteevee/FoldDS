@@ -22,7 +22,8 @@ class PasswordTyper(private val game: Game) {
         FAILED,
     }
 
-    suspend fun isScreenOpen() = readScreen() != null
+    /** Takes about a second if it isn't, because the game may still be drawing it */
+    suspend fun isScreenOpen() = awaitScreen(OPEN_CHECKS) != null
 
     suspend fun type(password: String): Result {
         val before = awaitScreen() ?: return Result.SCREEN_NOT_OPEN
@@ -38,8 +39,8 @@ class PasswordTyper(private val game: Game) {
     }
 
     /** The picture is black while the game wakes up, which happens if the phone was folded in the meantime */
-    private suspend fun awaitScreen(): String? {
-        repeat(SCREEN_CHECKS) {
+    private suspend fun awaitScreen(checks: Int = SCREEN_CHECKS): String? {
+        repeat(checks) {
             readScreen()?.let { return it }
             delay(SCREEN_CHECK_INTERVAL_MS)
         }
@@ -57,6 +58,7 @@ class PasswordTyper(private val game: Game) {
     private companion object {
         val SPEEDS = listOf(4 to 8, 6 to 14, 10 to 20)
         const val SCREEN_CHECKS = 20
+        const val OPEN_CHECKS = 8
         const val SCREEN_CHECK_INTERVAL_MS = 100L
     }
 }
